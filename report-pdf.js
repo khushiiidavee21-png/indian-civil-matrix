@@ -20,7 +20,7 @@ function collect(el){
  const out=[],blocked=new Set(['BUTTON','INPUT','SELECT','TEXTAREA','SCRIPT','STYLE','NOSCRIPT','SUMMARY','NAV','A']);
  function visit(node){if(node.nodeType===3){let t=clean(node.nodeValue);if(t)out.push({type:'text',text:t});return}if(node.nodeType!==1)return;
  const tag=node.tagName.toUpperCase(),cl=node.classList;
- if(blocked.has(tag)||node.hidden||node.getAttribute('aria-hidden')==='true'||cl.contains('report-actions')||cl.contains('lab-actions')||cl.contains('report-nav')||cl.contains('pdf-export-state')||cl.contains('confirm')||getComputedStyle(node).display==='none')return;
+ if(cl.contains('no-print')||blocked.has(tag)||node.hidden||node.getAttribute('aria-hidden')==='true'||cl.contains('report-actions')||cl.contains('lab-actions')||cl.contains('report-nav')||cl.contains('pdf-export-state')||cl.contains('confirm')||getComputedStyle(node).display==='none')return;
  if(tag==='SVG'||tag==='CANVAS'||tag==='IMG'){out.push({type:'image',el:node});return}
  if(tag==='TABLE'){const rows=[...node.rows],head=rows[0]?[...rows[0].cells].map(x=>clean(x.innerText)):[];for(let [i,r] of rows.entries()){let vals=[...r.cells].map(x=>clean(x.innerText));out.push({type:i===0?'heading':'text',text:i===0?vals.join(' | '):vals.map((v,j)=>head[j]&&v?head[j]+': '+v:v).filter(Boolean).join(' | ')})}return}
  if(tag==='LABEL'&&node.querySelector('input,select,textarea')){const ctl=node.querySelector('input,select,textarea');if(ctl.type==='range'||ctl.type==='checkbox'||!ctl.value)return;out.push({type:'text',text:clean(node.innerText)+': '+ctl.value});return}
@@ -30,7 +30,7 @@ function collect(el){
  let inline='';const flush=()=>{let t=clean(inline);if(t)out.push({type:'text',text:t});inline=''};
  for(let c of node.childNodes){if(c.nodeType===3){inline+=c.nodeValue;continue}if(c.nodeType===1&&['B','I','EM','STRONG','SUB','SUP','CODE','SPAN','BR'].includes(c.tagName.toUpperCase())&&!c.querySelector('svg,canvas,img,button,input,select')){inline+=c.tagName==='BR'?'\n':' '+c.innerText;continue}flush();visit(c)}flush();
  }
- visit(el);return out;
+ const closed=[...el.querySelectorAll('details:not([open]):not(.no-print)')];try{closed.forEach(d=>d.open=true);visit(el);return out}finally{closed.forEach(d=>d.open=false)}
 }
 async function figure(el){
  if(el.tagName.toUpperCase()==='CANVAS')return el;
@@ -46,14 +46,14 @@ async function createReport(element,title,info=[]){
  const items=collect(element);if(!items.some(x=>x.type==='text'||x.type==='heading'))throw Error('No calculated report found.');
  const figures=await Promise.all(items.map(async x=>{if(x.type!=='image')return x;try{return {...x,img:await figure(x.el)}}catch{return {type:'text',text:'Diagram could not be embedded; see the live report.'}}}));
  const pages=[];let cv,ctx,y,pageNo=0;const date=new Date().toLocaleString();
- const newPage=()=>{cv=document.createElement('canvas');cv.width=Math.round(W*SCALE);cv.height=Math.round(H*SCALE);ctx=cv.getContext('2d');ctx.scale(SCALE,SCALE);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#102e43';ctx.fillRect(0,0,W,69);ctx.fillStyle='#fff';ctx.font='bold 19px Arial, sans-serif';ctx.fillText('INDIAN CIVIL MATRIX',margin,30);ctx.font='11px Arial, sans-serif';ctx.fillText('Calculation report · Founded by Khushi Dave',margin,49);ctx.fillStyle='#ff9933';ctx.fillRect(margin,60,26,2);ctx.fillStyle='#fff';ctx.fillRect(margin+26,60,26,2);ctx.fillStyle='#138808';ctx.fillRect(margin+52,60,26,2);pageNo++;y=90;};
+ const newPage=()=>{cv=document.createElement('canvas');cv.width=Math.round(W*SCALE);cv.height=Math.round(H*SCALE);ctx=cv.getContext('2d');ctx.scale(SCALE,SCALE);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#531c30';ctx.fillRect(0,0,W,69);ctx.fillStyle='#fff';ctx.font='bold 19px Arial, sans-serif';ctx.fillText('INDIAN CIVIL MATRIX',margin,30);ctx.font='11px Arial, sans-serif';ctx.fillText('Calculation report · Founded by Khushi Dave',margin,49);ctx.fillStyle='#ff9933';ctx.fillRect(margin,60,26,2);ctx.fillStyle='#fff';ctx.fillRect(margin+26,60,26,2);ctx.fillStyle='#138808';ctx.fillRect(margin+52,60,26,2);pageNo++;y=90;};
  function finish(){ctx.fillStyle='#d4e0e4';ctx.fillRect(margin,H-47,usable,1);ctx.fillStyle='#526c7a';ctx.font='9px Arial, sans-serif';ctx.fillText('Engineering trial · Verify applicable codes and project-specific requirements.',margin,H-32);ctx.textAlign='right';ctx.fillText('Page '+pageNo,right,H-17);ctx.textAlign='left';let data=cv.toDataURL('image/jpeg',.94).split(',')[1];pages.push({width:cv.width,height:cv.height,bytes:Uint8Array.from(atob(data),c=>c.charCodeAt(0))});cv.width=0;cv.height=0;}
  function space(h){if(y+h>H-62){finish();newPage()}}
  function lines(text,font,width){ctx.font=font;let result=[];for(let paragraph of String(text).split('\n')){let words=paragraph.split(/\s+/).filter(Boolean),line='';for(let word of words){if(ctx.measureText(word).width>width){if(line){result.push(line);line=''}let part='';for(let c of word){if(ctx.measureText(part+c).width>width&&part){result.push(part);part=''}part+=c}line=part;continue}let t=line?line+' '+word:word;if(ctx.measureText(t).width>width&&line){result.push(line);line=word}else line=t}if(line)result.push(line)}return result.length?result:['']}
  function write(t,type='text',bold=false){
  let size=type==='title'?21:type==='heading'?14:11.4,font=(type==='title'||type==='heading'||bold?'bold ':'')+size+'px Arial, sans-serif',lh=size*1.46,pad=type==='formula'?7:0;
  let rows=lines(t,font,usable-2*pad);if(type==='heading'||type==='title')space(Math.min(rows.length,3)*lh+24);
- for(let i=0;i<rows.length;i++){space(lh+pad*2);ctx.font=font;if(type==='formula'){ctx.fillStyle='#eef4f6';ctx.fillRect(margin,y-1,usable,lh+pad);ctx.fillStyle='#17394d'}else ctx.fillStyle=type==='heading'||type==='title'?'#0d435a':'#203744';ctx.fillText(rows[i],margin+pad,y+size+pad);y+=lh+pad*2}
+ for(let i=0;i<rows.length;i++){space(lh+pad*2);ctx.font=font;if(type==='formula'){ctx.fillStyle='#fff5e9';ctx.fillRect(margin,y-1,usable,lh+pad);ctx.fillStyle='#17394d'}else ctx.fillStyle=type==='heading'||type==='title'?'#842d45':'#203744';ctx.fillText(rows[i],margin+pad,y+size+pad);y+=lh+pad*2}
  y+=type==='heading'||type==='title'?8:5;
  }
  newPage();write(title,'title');write(date);for(let s of info)if(s)write(s);

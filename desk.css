@@ -1,0 +1,64 @@
+@media screen{
+html:root[data-theme=light],html:root:not([data-theme]){--bg:#fff5e9;--ink:#481d2b;--accent:#842d45;--warm:#932747;--paper:#fffdf8;--line:#e5cec5;--soft:#faeae3;--muted:#78525b;--lift:#681d3610}
+html:root[data-theme=dark]{--bg:#24131a;--ink:#fff5e9;--accent:#ffc1c5;--warm:#eea4ad;--paper:#351e27;--line:#67414d;--soft:#4b2835;--muted:#ecc8c4;--lift:#190b1233}
+html body header{border-color:var(--line)}
+html body .header-inner .toolmenu summary,html body .header-inner .toolmenu .main-nav a[aria-current=page],html[data-theme] body :is(.primary,.category.active,.tabs button.active,.btn.primary,.practice-tabs button[aria-selected=true]){background:#842d45;color:#fff9ee;border-color:#9d4962}
+html body .header-inner .toolmenu summary:hover,html[data-theme] body .primary:hover{background:#5a1d30}
+html[data-theme] body :is(.result-head,.summary){background:#531c30}
+html body .panel-head h2:before{background:#b04d64}
+html body.home .smart-grid{margin:0 auto}
+.sketchbook{overflow:hidden;position:relative;pointer-events:none;margin:12px auto 0}
+.city{display:block;width:100%;height:auto}
+html body.home .smart-grid .question-panel{margin:-10px auto 0;position:relative;width:94%;max-width:960px;border:1px solid var(--line);border-radius:20px;background:var(--paper);box-shadow:0 12px 30px var(--lift)}
+html body.home .desk .question-panel .body{padding:18px 22px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+html body.home .desk #question{grid-column:1/-1;resize:vertical;box-shadow:none;min-height:72px;height:80px;border:none;background:transparent;margin:0;padding:6px;line-height:1.5;font-size:18px}
+html body.home .desk #question:focus-visible{outline:none}
+html body.home .question-panel:focus-within{border-color:var(--accent)}
+.home .desk .solve-row{grid-row:2;grid-column:2;grid-template-columns:180px 145px;align-items:center;gap:12px}
+html body.home .desk .solve-row #analyze{background:#842d45;color:#fff5e9;border-radius:12px;font-size:17px;height:46px}
+html body.home .desk .solve-row #analyze:hover{background:#56192d}
+html body.home .desk .solve-row select{margin:0;border:1px solid var(--line);height:46px;color:var(--ink);background-color:var(--paper)}
+.home .desk .extra{grid-column:1;grid-row:2;align-self:center;margin:0}
+.home .extra summary{padding:9px 3px}
+.home .desk .extra[open]{grid-row:3;grid-column:1/-1}
+html body.home .quick-launch .launch-card .module-art,html body.home .quick-launch .launch-card:nth-child(even) .module-art{background:var(--soft);color:var(--accent)}
+html body.home .quick-launch .launch-card{box-shadow:none;border-radius:13px}
+html body.home .quick-launch .launch-card:hover{transform:translateY(-2px);box-shadow:0 5px 16px var(--lift)}
+html body :is(input,textarea,select,button,a,summary):focus-visible{outline-color:var(--accent)}
+html body .matrix-box{border-left-color:#ac5263}
+.home .tooltitle{margin-top:30px}
+.home .disclaimer{text-align:center}
+html[data-theme=dark] .sketchbook{background:linear-gradient(transparent,#bd6b8250);border-radius:16px}
+.winch{transform:translateX(376px)}
+.car{transform:translateX(626px)}
+.car:nth-child(2){transform:translateX(300px)}
+.car:nth-child(3){transform:translateX(853px)}
+@media(prefers-reduced-motion:no-preference){
+.city .car{animation:travel 6.2s linear infinite}
+.city .winch{animation:craneWork 3.7s ease-in-out infinite}
+.city .window{animation:lights 5s ease-in-out var(--delay) infinite}
+.city .river{animation:ripple 3.1s ease-in-out infinite alternate}
+@keyframes travel{from{transform:translateX(-52px)}to{transform:translateX(1165px)}}
+@keyframes craneWork{0%,100%{transform:translate(386px,0)}30%{transform:translateX(374px)}60%{transform:translateX(295px)}80%{transform:translateX(360px)}}
+.city .winch path:first-child{transform-origin:0 41px;animation:windCable 3.7s ease-in-out infinite}
+.city .sling{animation:windLoad 3.7s ease-in-out infinite}
+@keyframes windCable{0%,100%{transform:scaleY(1)}30%,80%{transform:scaleY(.6)}60%{transform:scaleY(.32)}}
+@keyframes windLoad{0%,100%{transform:translateY(0)}30%,80%{transform:translateY(-14px)}60%{transform:translateY(-23.8px)}}
+@keyframes lights{0%,30%,100%{fill:#a64e64}50%,78%{fill:#ffd7a5}}
+@keyframes ripple{to{transform:translateX(16px)}}
+}
+@media(max-width:720px){
+.home .sketchbook{margin:8px -12px 0}
+.city{width:132%;max-width:none;margin-left:-16%}
+html body.home .smart-grid .question-panel{width:100%;margin-top:-3px;border-radius:15px}
+html body.home .desk .question-panel .body{padding:10px 13px;gap:6px}
+html body.home .desk #question{font-size:16px;min-height:86px}
+.home .desk .solve-row{grid-row:2;grid-column:1/-1;grid-template-columns:minmax(0,1fr) 36%;gap:8px}
+.home .desk .extra{grid-column:1/-1;grid-row:3}
+html body.home .desk .solve-row select{padding-left:10px;font-size:14px}
+.home .tooltitle{margin:21px 0 12px}
+html .tooltitle h2{font-size:22px}
+.home .tooltitle a{font-size:13px}
+html body.home .quick-launch .launch-card{padding:12px}
+}}
+@media print{.desk{display:none}}

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://khushiiidavee21-png.github.io/indian-civil-matrix/sitemap.xml
