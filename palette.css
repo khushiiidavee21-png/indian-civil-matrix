@@ -1,0 +1,2 @@
+@media screen{html:root:not([data-theme=dark]){--bg:#faf8f4;--paper:#fffefa;--accent:#843b50;--muted:#716268;--line:#e8ded8;--soft:#f8e9e8;--ink:#30343b;--warm:#843b50}}
+#records dl{margin:8px 0 15px;display:grid;grid-template-columns:minmax(50px,1fr) minmax(0,2fr);gap:6px}#records dd{margin:0;overflow-wrap:anywhere}#records dt{font-weight:600;overflow-wrap:anywhere}#records .noteStep{border-left:3px solid var(--accent);padding:10px 14px;margin:15px 0;background:var(--paper)}#records .noteStep p{margin:6px 0}#records [hidden]{display:none!important}

@@ -33,20 +33,20 @@ html[data-theme=dark] .sketchbook{background:linear-gradient(transparent,#bd6b82
 .car{transform:translateX(626px)}
 .car:nth-child(2){transform:translateX(300px)}
 .car:nth-child(3){transform:translateX(853px)}
-@media(prefers-reduced-motion:no-preference){
-.city .car{animation:travel 6.2s linear infinite}
-.city .winch{animation:craneWork 3.7s ease-in-out infinite}
-.city .window{animation:lights 5s ease-in-out var(--delay) infinite}
-.city .river{animation:ripple 3.1s ease-in-out infinite alternate}
+.show-motion .city .car{animation:travel 6.2s linear infinite!important}
+.show-motion .city .winch{animation:craneWork 3.7s ease-in-out infinite!important}
+.show-motion .city .window{animation:lights 5s ease-in-out var(--delay) infinite!important}
+.show-motion .city .river{animation:ripple 3.1s ease-in-out infinite alternate!important}
 @keyframes travel{from{transform:translateX(-52px)}to{transform:translateX(1165px)}}
 @keyframes craneWork{0%,100%{transform:translate(386px,0)}30%{transform:translateX(374px)}60%{transform:translateX(295px)}80%{transform:translateX(360px)}}
-.city .winch path:first-child{transform-origin:0 41px;animation:windCable 3.7s ease-in-out infinite}
-.city .sling{animation:windLoad 3.7s ease-in-out infinite}
+.show-motion .city .winch path:first-child{transform-origin:0 41px;animation:windCable 3.7s ease-in-out infinite!important}
+.show-motion .city .sling{animation:windLoad 3.7s ease-in-out infinite!important}
 @keyframes windCable{0%,100%{transform:scaleY(1)}30%,80%{transform:scaleY(.6)}60%{transform:scaleY(.32)}}
 @keyframes windLoad{0%,100%{transform:translateY(0)}30%,80%{transform:translateY(-14px)}60%{transform:translateY(-23.8px)}}
 @keyframes lights{0%,30%,100%{fill:#a64e64}50%,78%{fill:#ffd7a5}}
 @keyframes ripple{to{transform:translateX(16px)}}
-}
+#enable-motion{position:absolute;top:4px;right:12px;color:#fff;background:#842d45;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;pointer-events:auto;font:600 14px system-ui}
+
 @media(max-width:720px){
 .home .sketchbook{margin:8px -12px 0}
 .city{width:132%;max-width:none;margin-left:-16%}

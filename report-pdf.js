@@ -21,6 +21,19 @@ function collect(el){
  function visit(node){if(node.nodeType===3){let t=clean(node.nodeValue);if(t)out.push({type:'text',text:t});return}if(node.nodeType!==1)return;
  const tag=node.tagName.toUpperCase(),cl=node.classList;
  if(cl.contains('no-print')||blocked.has(tag)||node.hidden||node.getAttribute('aria-hidden')==='true'||cl.contains('report-actions')||cl.contains('lab-actions')||cl.contains('report-nav')||cl.contains('pdf-export-state')||cl.contains('confirm')||getComputedStyle(node).display==='none')return;
+
+ if(cl.contains('step')&&node.querySelector('.formula')){
+   const get=sel=>clean(node.querySelector(sel)?.textContent);
+   const title=get('.step-title strong,h3'),formula=get('.formula');
+   const sub=get('.substitution,.sub').replace(/^Substitute\s*:\s*/i,'');
+   const answer=get('.answer,:scope > strong');
+   const notes=[...node.children].filter(c=>c.matches('.why,p:not(.sub):not(.substitution)')).map(c=>clean(c.textContent)).filter(Boolean);
+   out.push({type:'working',title,formula,sub,answer,notes});return;
+ }
+ if(cl.contains('result-head')||cl.contains('summary')){
+   const entries=[...node.children].map(c=>[clean(c.querySelector('small')?.textContent),clean(c.querySelector('strong')?.textContent)]);
+   if(entries.length&&entries.every(pair=>pair.every(Boolean))){out.push({type:'totals',entries});return}
+ }
  if(tag==='SVG'||tag==='CANVAS'||tag==='IMG'){out.push({type:'image',el:node});return}
  if(tag==='TABLE'){const rows=[...node.rows],head=rows[0]?[...rows[0].cells].map(x=>clean(x.innerText)):[];for(let [i,r] of rows.entries()){let vals=[...r.cells].map(x=>clean(x.innerText));out.push({type:i===0?'heading':'text',text:i===0?vals.join(' | '):vals.map((v,j)=>head[j]&&v?head[j]+': '+v:v).filter(Boolean).join(' | ')})}return}
  if(tag==='LABEL'&&node.querySelector('input,select,textarea')){const ctl=node.querySelector('input,select,textarea');if(ctl.type==='range'||ctl.type==='checkbox'||!ctl.value)return;out.push({type:'text',text:clean(node.innerText)+': '+ctl.value});return}
@@ -31,6 +44,60 @@ function collect(el){
  for(let c of node.childNodes){if(c.nodeType===3){inline+=c.nodeValue;continue}if(c.nodeType===1&&['B','I','EM','STRONG','SUB','SUP','CODE','SPAN','BR'].includes(c.tagName.toUpperCase())&&!c.querySelector('svg,canvas,img,button,input,select')){inline+=c.tagName==='BR'?'\n':' '+c.innerText;continue}flush();visit(c)}flush();
  }
  const closed=[...el.querySelectorAll('details:not([open]):not(.no-print)')];try{closed.forEach(d=>d.open=true);visit(el);return out}finally{closed.forEach(d=>d.open=false)}
+}
+
+function solution(el,title,info){
+ const raw=collect(el),steps=raw.filter(x=>x.type==='working');
+ const list=[],add=(type,text)=>{if(clean(text))list.push({type,text:clean(text)})};
+ const heading=t=>add('heading',t);
+ if(!steps.length){
+   info.forEach(t=>add('text',t));
+   for(const x of raw)if(x.type==='totals')x.entries.forEach(p=>add('text',p.join(' = ')));else list.push(x);
+   return list;
+ }
+ const rcc=!!el.querySelector('#worked'),smart=el.id==='solution',road=el.id==='sheet';
+ const question=clean(rcc?el.querySelector('.question-source')?.textContent:document.getElementById(smart?'question':road?'questionText':'')?.value);
+ if(question&&question!=='Manual design input'){heading('Question');add('text',question)}
+ const data=[],skip=new Set();
+ for(const x of raw){
+   if(/^Given\s*:/i.test(x.text)||road&&x.text?.includes(' = ')&&x.text.includes(' · ')&&!data.length){
+     data.push(...x.text.replace(/^Given\s*:\s*/i,'').split(' · '));skip.add(x)
+   }
+ }
+ if(rcc||document.querySelector('#fields input')&&!smart&&!road&&!info.some(t=>/^Status:/.test(t))&&el.id==='report'){
+   for(const c of document.querySelectorAll('#fields input,#fields select')){
+     const label=c.closest('label'),val=c.selectedOptions?.[0]?.textContent??c.value;
+     if(!label||c.disabled||c.type==='hidden'||!val||!c.getClientRects().length)continue;
+     const name=clean([...label.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join(' '))||c.name;
+     if(name)data.push(name+' = '+val);
+   }
+ }
+ for(const t of info)if(/^Question:/.test(t))continue;else if(/^Status:|preliminary/i.test(t))add('text',t);else data.push(t);
+ if(data.length){heading('Given data');data.forEach(t=>add('text',t))}
+ const totals=raw.filter(x=>x.type==='totals').flatMap(x=>x.entries);
+ heading('To find');add('text',smart||road||el.id==='result'?totals.map(p=>p[0]).join(' · ')||title:title);
+ heading('Solution');
+ steps.forEach((x,i)=>{
+   add('step','Step '+(i+1)+'   '+x.title.replace(/^\d+[.)]\s*/,''));
+   x.notes.forEach(t=>add('text',t));
+   add('formula',x.formula);
+   if(x.sub&&x.sub!==x.formula)add('sub','Substituting values,  '+x.sub);
+   if(x.answer)add('answer',x.answer);
+ });
+ const rest=raw.filter(x=>!skip.has(x)&&!['working','totals'].includes(x.type)&&x.text!==question&&!/^(Calculation result|Calculation steps|Step-by-step design solution|Worked calculation|Manual design input)$/i.test(x.text));
+ if(rest.length){if(rest[0].type!=='heading')heading(rcc?'Design review':'Checks and notes');list.push(...rest)}
+ if(totals.length){
+   heading(rcc?'Trial reinforcement · subject to checks above':el.querySelector('.check-card')?'Check summary':'Final answer');
+   totals.forEach(([k,v])=>add('answer',k+' = '+v));
+ }
+ return list;
+}
+function mark(ctx,x,y){
+ ctx.save();ctx.translate(x,y);ctx.scale(.82,.82);
+ ctx.fillStyle='#681d36';ctx.beginPath();ctx.roundRect(0,0,52,52,12);ctx.fill();
+ ctx.fillStyle='#efb6a8';ctx.beginPath();ctx.arc(35,15,7,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#fff4df';ctx.lineWidth=2.1;ctx.lineJoin='round';
+ ctx.stroke(new Path2D('M5 33h42M16 42V10h3v32M35 42V25h3v17M6 32l10-18m3 0 16 18M19 22l8 10M8 37h36'));ctx.restore();
 }
 async function figure(el){
  if(el.tagName.toUpperCase()==='CANVAS')return el;
@@ -43,22 +110,33 @@ async function figure(el){
 const SCALE=2,margin=36,right=W-margin,usable=right-margin;
 async function createReport(element,title,info=[]){
  if(!element)throw Error('Run a calculation before downloading.');
- const items=collect(element);if(!items.some(x=>x.type==='text'||x.type==='heading'))throw Error('No calculated report found.');
+ const items=element.worksheet||solution(element,title,info);if(!items.some(x=>x.type==='text'||x.type==='heading'))throw Error('No calculated report found.');
  const figures=await Promise.all(items.map(async x=>{if(x.type!=='image')return x;try{return {...x,img:await figure(x.el)}}catch{return {type:'text',text:'Diagram could not be embedded; see the live report.'}}}));
  const pages=[];let cv,ctx,y,pageNo=0;const date=new Date().toLocaleString();
- const newPage=()=>{cv=document.createElement('canvas');cv.width=Math.round(W*SCALE);cv.height=Math.round(H*SCALE);ctx=cv.getContext('2d');ctx.scale(SCALE,SCALE);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#531c30';ctx.fillRect(0,0,W,69);ctx.fillStyle='#fff';ctx.font='bold 19px Arial, sans-serif';ctx.fillText('INDIAN CIVIL MATRIX',margin,30);ctx.font='11px Arial, sans-serif';ctx.fillText('Calculation report · Founded by Khushi Dave',margin,49);ctx.fillStyle='#ff9933';ctx.fillRect(margin,60,26,2);ctx.fillStyle='#fff';ctx.fillRect(margin+26,60,26,2);ctx.fillStyle='#138808';ctx.fillRect(margin+52,60,26,2);pageNo++;y=90;};
- function finish(){ctx.fillStyle='#d4e0e4';ctx.fillRect(margin,H-47,usable,1);ctx.fillStyle='#526c7a';ctx.font='9px Arial, sans-serif';ctx.fillText('Engineering trial · Verify applicable codes and project-specific requirements.',margin,H-32);ctx.textAlign='right';ctx.fillText('Page '+pageNo,right,H-17);ctx.textAlign='left';let data=cv.toDataURL('image/jpeg',.94).split(',')[1];pages.push({width:cv.width,height:cv.height,bytes:Uint8Array.from(atob(data),c=>c.charCodeAt(0))});cv.width=0;cv.height=0;}
+ const newPage=()=>{cv=document.createElement('canvas');cv.width=Math.round(W*SCALE);cv.height=Math.round(H*SCALE);ctx=cv.getContext('2d');ctx.scale(SCALE,SCALE);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff4df';ctx.fillRect(0,0,W,70);mark(ctx,margin,14);ctx.fillStyle='#681d36';ctx.font='bold 17px Arial';ctx.fillText('Indian Civil Matrix',margin+54,33);ctx.font='11px Arial';ctx.fillText('Worked solution',margin+54,50);ctx.textAlign='right';ctx.fillText(date,right,40);ctx.textAlign='left';pageNo++;y=90;};
+ function finish(){ctx.fillStyle='#d4e0e4';ctx.fillRect(margin,H-47,usable,1);ctx.fillStyle='#526c7a';ctx.font='9px Arial, "DejaVu Sans", "Segoe UI Symbol", sans-serif';ctx.fillText('Engineering trial · Verify applicable codes and project-specific requirements.',margin,H-32);ctx.textAlign='right';ctx.fillText('Page '+pageNo,right,H-17);ctx.textAlign='left';let data=cv.toDataURL('image/jpeg',.94).split(',')[1];pages.push({width:cv.width,height:cv.height,bytes:Uint8Array.from(atob(data),c=>c.charCodeAt(0))});cv.width=0;cv.height=0;}
  function space(h){if(y+h>H-62){finish();newPage()}}
  function lines(text,font,width){ctx.font=font;let result=[];for(let paragraph of String(text).split('\n')){let words=paragraph.split(/\s+/).filter(Boolean),line='';for(let word of words){if(ctx.measureText(word).width>width){if(line){result.push(line);line=''}let part='';for(let c of word){if(ctx.measureText(part+c).width>width&&part){result.push(part);part=''}part+=c}line=part;continue}let t=line?line+' '+word:word;if(ctx.measureText(t).width>width&&line){result.push(line);line=word}else line=t}if(line)result.push(line)}return result.length?result:['']}
  function write(t,type='text',bold=false){
- let size=type==='title'?21:type==='heading'?14:11.4,font=(type==='title'||type==='heading'||bold?'bold ':'')+size+'px Arial, sans-serif',lh=size*1.46,pad=type==='formula'?7:0;
- let rows=lines(t,font,usable-2*pad);if(type==='heading'||type==='title')space(Math.min(rows.length,3)*lh+24);
- for(let i=0;i<rows.length;i++){space(lh+pad*2);ctx.font=font;if(type==='formula'){ctx.fillStyle='#fff5e9';ctx.fillRect(margin,y-1,usable,lh+pad);ctx.fillStyle='#17394d'}else ctx.fillStyle=type==='heading'||type==='title'?'#842d45':'#203744';ctx.fillText(rows[i],margin+pad,y+size+pad);y+=lh+pad*2}
- y+=type==='heading'||type==='title'?8:5;
+ const head=['title','heading','step'].includes(type),size=type==='title'?19:type==='heading'?14:type==='step'?12:11.5;
+ const font=(head||bold||type==='answer'?'bold ':'')+size+'px Arial, "DejaVu Sans", "Segoe UI Symbol", sans-serif',lh=size*1.42,pad=['formula','answer','sub'].includes(type)?9:0;
+ const rows=lines(t,font,usable-2*pad);
+ space(Math.min(rows.length*lh,350)+(type==='step'?85:type==='heading'?54:head?36:10));
+ for(const line of rows){
+   space(lh+5);ctx.font=font;
+   if(type==='formula'||type==='answer'){ctx.fillStyle=type==='answer'?'#f8edf0':'#fff6e7';ctx.fillRect(margin,y,usable,lh+4);ctx.fillStyle='#842d45';ctx.fillRect(margin,y,2,lh+4)}
+   ctx.fillStyle=head||type==='answer'?'#681d36':'#30282c';ctx.fillText(line,margin+pad,y+size+2);y+=lh+4;
  }
- newPage();write(title,'title');write(date);for(let s of info)if(s)write(s);
- if(!figures.some(x=>x.type==='heading'&&x.text==='Calculation result'))write('Calculation result','heading');
- for(let i=0;i<figures.length;i++){let x=figures[i];if(x.type==='heading'&&figures[i+1]?.type==='image'){let im=figures[i+1].img,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(iw&&ih)space(Math.min(250,usable*ih/iw)+55)}if(x.type!=='image'){if(x.text)write(x.text,x.type,x.style==='bold');continue}let im=x.img,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(!iw||!ih)continue;let ratio=Math.min(usable/iw,250/ih),ww=iw*ratio,hh=ih*ratio;space(hh+18);ctx.fillStyle='#f8fafb';ctx.fillRect(margin,y,usable,hh+8);ctx.drawImage(im,margin+(usable-ww)/2,y+4,ww,hh);y+=hh+18;}
+ y+=head?5:4;
+ }
+ newPage();write(title,'title');
+ for(let i=0;i<figures.length;i++){let x=figures[i];if(x.type==='step'&&element.worksheet){
+ let h=0;
+ for(let t of figures.slice(i)){if(t!==x&&['heading','step'].includes(t.type))break;
+ if(t.img)h+=Math.min(250,usable*t.img.height/t.img.width)+18;
+ else h+=lines(t.text||'','bold 12px Arial',usable-20).length*22+5}
+ space(Math.min(h+10,560));}
+ if(x.type==='heading'&&figures[i+1]?.type==='image'){let im=figures[i+1].img,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(iw&&ih)space(Math.min(250,usable*ih/iw)+55)}if(x.type!=='image'){if(x.text)write(x.text,x.type,x.style==='bold');continue}let im=x.img,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(!iw||!ih)continue;let ratio=Math.min(usable/iw,250/ih),ww=iw*ratio,hh=ih*ratio;space(hh+18);ctx.fillStyle='#f8fafb';ctx.fillRect(margin,y,usable,hh+8);ctx.drawImage(im,margin+(usable-ww)/2,y+4,ww,hh);y+=hh+18;}
  finish();return jpegPDF(pages);
 }
 let lastURL=null;
