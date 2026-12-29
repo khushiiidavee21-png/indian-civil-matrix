@@ -2,7 +2,7 @@
 <title>Indian Civil Matrix | Civil Engineering Calculators</title><meta name="description" content="Civil engineering calculations with diagrams, editable inputs, worked solutions and PDF reports.">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="notebook.css"><link rel="stylesheet" href="home.css"><script defer src="matrix.js"></script></head>
 <body class="home"><header><div class="top wrap"><a href="index.html" class="brand"><img src="mark.svg" width="42" height="42" alt="">Indian Civil Matrix</a>
-<nav><a href="#directory">Calculators</a><details id="navtools"><summary>Design tools <i data-i="down"></i></summary><div id="designList"></div></details>
+<nav><a href="#directory">Calculators</a><details id="navtools"><summary>Design tools <i data-i="down"></i></summary><div id="designList"><a href="arena/index.html">ICM Simulation Studio</a></div></details>
 <button data-dialog="formulas"><i data-i="book"></i>Formulas</button><a href="references.html"><i data-i="folder"></i>Notebook</a></nav>
 <button class="icon" id="theme" aria-label="Toggle dark mode"><i data-i="moon"></i></button></div></header>
 <main><div class="hero"><div class="scene"><svg class="city" viewBox="0 0 1440 322" xmlns="http://www.w3.org/2000/svg" aria-label="Riverside skyline with a crane, cable-stayed bridge and passing vehicles">
@@ -13,7 +13,7 @@
 <div class="solve-row"><select id="topic" aria-label="Calculation method"><option value="auto">Auto-detect</option><option value="rcc">RCC beam or column design</option></select>
 <button data-dialog="units" class="convert"><i data-i="swap"></i><span>Unit converter</span></button>
 <button id="analyze" class="primary">Solve <i data-i="arrow"></i></button></div>
-</section><div class="shortcuts"><button data-example="udlSimple">Beam UDL</button><button data-example="velocityP">Wind pressure</button><button data-example="baseSpec">Base shear</button><button data-example="osd">Overtaking</button><button data-dialog="examples">More <i data-i="down"></i></button></div></div></div>
+</section><div class="shortcuts"><a class="gateway" href="arena/index.html">ICM Simulation Studio ↗</a><button data-example="udlSimple">Beam UDL</button><button data-example="velocityP">Wind pressure</button><button data-example="baseSpec">Base shear</button><button data-example="osd">Overtaking</button><button data-dialog="examples">More <i data-i="down"></i></button></div></div></div>
 <div class="wrap"><section hidden id="answer"><div id="left"><div class="panel-head"><span id="state" role="status"></span><button id="closeSolve" class="icon" aria-label="Close solution"><i data-i="close"></i></button></div><div id="review"></div></div>
 <div id="preview"></div><div id="solution" hidden aria-live="polite"></div></section>
 <section id="directory"><div class="sectionHead"><h2>Calculators</h2><label class="search"><i data-i="search"></i><input id="filterTool" type="search" placeholder="Search calculators" aria-label="Search calculators"></label></div>

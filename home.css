@@ -34,3 +34,4 @@ dialog{background:var(--paper);color:var(--ink);border:none;border-radius:20px;p
 .scope23 button{background:none;color:var(--accent);font-weight:650;border:0;padding:5px 0}
 #topic,.method,.tile,.review-field,#chooseCat,#findFormula{min-width:0;max-width:100%}
 .method strong,.tile strong,.review-field label,.equation,.paperSheet p{overflow-wrap:anywhere}
+.shortcuts .gateway{background:var(--title);color:var(--paper);padding:8px 16px;border-radius:30px;font-weight:650;font-size:13px}.shortcuts .gateway:hover{background:var(--accent)}
