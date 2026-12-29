@@ -42,7 +42,12 @@ export function scene(d,o){
  }}
  for(let n=0;n<9;n++)plant(12.6+n*.29,8.76,.19,.28)
  for(let n=0;n<10;n++)plant(.3,1+n*.77,.24,.31)
- plant(14.1,7.22,1.15,2.4)
+ plant(14.1,7.22,1.05,2.1)
+ if(d.site?.[2]?.[1]>11){
+ plant(2.4,10.4,1.18,3.45)
+ plant(3.9,10.7,.72,2.3)
+ for(let i=0;i<8;i++)plant(14.89,6.6+.55*i,.31,.43+.1*Math.sin(i))
+ }
  plant(12.91,6.15,.38,.54)
  for(let n=0;n<5;n++)if(clear(12.55+n*.56,5.8,.2))add(12.31+n*.56,5.57,-.039,.49,.46,.04,0xcfbd9e,'paving')
  }
@@ -84,7 +89,7 @@ export function scene(d,o){
  add(a+(f.vertical?0:run),b+(f.vertical?run:0),z,f.vertical?w:f.going,f.vertical?f.going:h,(i+1)*f.rise,i%2?0xc7b59b:0xe2d3bd,'tread')
  }
  }
- if(e.role!=='Stair'&&(roof||stage===12)&&stage>=12&&d.rates?.slab>0)add(a,b,z+H-d.rates.slab,w,h,+d.rates.slab,0x9da2a5,'slab')
+ if(e.role!=='Stair'&&(roof||stage===12)&&stage>=12&&d.rates?.slab>0)add(a,b,z+H-d.rates.slab,w,h,+d.rates.slab+(d.training&&e.floor===1?.007:0),0x9da2a5,'slab')
  }
  for(let e of es.filter(e=>on(e.floor)&&!e.height&&e.role==='Furniture'&&rect(e)&&stage===20)){
  let {a,b,w,h}=bbox(e.p),z=e.floor*H,kind=e.name||d.entities[e.i].name
@@ -104,7 +109,15 @@ export function scene(d,o){
  }
  if(kind==='Car'){
  part(.02,.02,.23,.96,.96,.58,0xeeeae2);part(.09,.23,.81,.82,.59,.44,0x273944);part(.13,.32,1.25,.74,.41,.07,0xf2f0e9)
- for(let x of [.03,.94])for(let y of [.16,.71])part(x-.03,y,0,.06,.14,.48,0x252728)
+ for(let x of [0,.93])for(let y of [.16,.71]){
+ part(x,y,0,.07,.14,.48,0x252728)
+ part(x-.006,y+.025,.07,.082,.09,.29,0xa5aab0)
+ }
+ for(let x of [.07,.89]){
+ for(let y of [.27,.52,.77])part(x,y,.8,.04,.023,.48,0xe2ded6)
+ part(x,.29,.92,.04,.05,.12,0x151a21)
+ }
+ part(.25,.975,.35,.5,.02,.08,0x27292a)
  for(let x of [.08,.74]){part(x,0,.53,.18,.03,.13,0xffefad);part(x,.98,.51,.18,.02,.15,0x9f262f)}
  continue
  }
@@ -143,12 +156,28 @@ export function scene(d,o){
  function run(a,b,z,h,col=stage<15?0xb46c4c:stage<17?0xbcb7a8:0xf4ecda,type='wall',t=T){
  if(stage===13&&type==='wall'&&o.progress!=null)h=Math.min(h,H*o.progress-z)
  let u=[a,c-t/2],r=[b-a,t];add(u[axis],u[1-axis],f*H+z,r[axis],r[1-axis],h,col,type)}
+ // Visual finishes on the outside edges of the training house only.
+ if(d.training&&stage===20&&!o.cutaway&&f===1&&roof){
+ const same=rooms.filter(r=>r.floor===f)
+ const bounds=bbox(same.flatMap(r=>r.p))
+ const low=axis?bounds.a:bounds.b,high=low+(axis?bounds.w:bounds.h)
+ if(Math.min(Math.abs(c-low),Math.abs(c-high))<1e-5){
+ run(lo-.12,hi+.12,H-.2,.09,0x403630,'trim',T+.24)
+ run(lo-.16,hi+.16,H-.11,.21,0xfff2dc,'trim',T+.43)
+ run(lo-.08,hi+.08,H+.1,.33,0xe2d4be,'trim',T)
+ run(lo-.11,hi+.11,H+.43,.06,0x605749,'trim',T+.07)
+ for(let gap of q.gaps.filter(t=>!t.door)){
+ run(gap.lo-.12,gap.hi+.12,S-.07,.07,0x796659,'trim',T+.23)
+ run(gap.lo-.12,gap.hi+.12,S+W,.085,0x604231,'wood',T+.32)
+ }
+ }
+ }
  for(let g of q.gaps.sort((a,b)=>a.lo-b.lo)){
  run(lo,g.lo,0,H);lo=g.hi
  let s=g.door?0:S,h=g.door?D:W
  run(g.lo,g.hi,0,s);run(g.lo,g.hi,s+h,H-s-h)
  if(stage>=18&&!(open&&g.door)){
- run(g.lo,g.hi,s,h,g.e.color?parseInt(g.e.color.slice(1),16):g.door?0x875537:0x68a2b7,g.door?'door':'glass',T*.35)
+ run(g.lo,g.hi,s,h,g.e.color?parseInt(g.e.color.slice(1),16):g.door?0x875537:0x588699,g.door?'door':'glass',T*.35)
  if(g.door){
  if(g.e.name==='Double door')run((g.lo+g.hi)/2-.02,(g.lo+g.hi)/2+.02,0,h,0x362615,'frame',T*.65)
  if(g.e.name!=='Glass door'){
@@ -168,7 +197,7 @@ export function render(ctx,boxes,v){
  let {width:w,height:h}=ctx.canvas,im=ctx.createImageData(w,h),pixels=new Uint32Array(im.data.buffer),depth=new Float32Array(w*h),mat=new Uint32Array(w*h);let id=0
  let {yaw,pitch,eye,ortho,size,night,cut,ghost}=v,co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),k=ortho?Math.min(w,h)/size:w*.78*(v.focal||1)
  function color(c,f){let m=f*(night?.48:1);return 0xff000000|Math.min(255,(c>>16)*m)|Math.min(255,(c>>8&255)*m)<<8|Math.min(255,(c&255)*m+(night?18:0))<<16}
- for(let y=0;y<h;y++)pixels.fill(color(ortho?0x263644:y<h/2?0xc9deeb:0x91a593,.9+.1*y/h),y*w,(y+1)*w)
+ for(let y=0;y<h;y++)pixels.fill(color(v.exterior?0xb9cdd1:ortho?0x263644:y<h/2?0xc9deeb:0x91a593,v.exterior?.86+.34*y/h:.9+.1*y/h),y*w,(y+1)*w)
  function camera(p){let [x,y,z]=p.map((a,i)=>a-eye[i]),d=co*x+si*y;return [-si*x+co*y,cp*z-sp*d,cp*d+sp*z]}
  function project([x,y,z]){let f=ortho?k:k/z;return [w/2+x*f,h/2-y*f,ortho?-z:1/z]}
  function tri(a,b,c,C,glass){

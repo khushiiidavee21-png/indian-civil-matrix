@@ -647,7 +647,7 @@ async function mini(model,home){
  let width=fast?220:Math.min(canvas.clientWidth*(devicePixelRatio||1),({Low:home?510:340,Medium:home?860:520,High:home?1180:740})[level])
  canvas.width=Math.max(1,width);canvas.height=Math.max(1,Math.round(width/ratio))
  let pitch=elevation?0:floor<0?-.43:-1.04,r=size*6,detail=!fast&&level!=='Low'&&(home||level==='High')
- render(ctx,items,{yaw:angle,pitch,eye:[midpoint[0]-r*Math.cos(angle)*Math.cos(pitch),midpoint[1]-r*Math.sin(angle)*Math.cos(pitch),(floor<0?H:floor*H+1)-r*Math.sin(pitch)],ortho:true,size:(elevation?Math.max(9.5,12.5/ratio):size*(floor<0?Math.max(1.04,1.32/ratio):1.24))/zoom,cut:-Infinity,H,detail,light:detail?sunMap(items,512):null})
+ render(ctx,items,{exterior:home&&floor<0,yaw:angle,pitch,eye:[midpoint[0]-r*Math.cos(angle)*Math.cos(pitch),midpoint[1]-r*Math.sin(angle)*Math.cos(pitch),(floor<0?H:floor*H+1)-r*Math.sin(pitch)],ortho:true,size:(elevation?Math.max(9.5,12.5/ratio):size*(floor<0?Math.max(1.04,1.32/ratio):1.24))/zoom,cut:-Infinity,H,detail,light:detail?sunMap(items,512):null})
  msg.textContent=(elevation?'East elevation':home?'Drag to orbit':'Live · F'+model.floor)+'  /  '+(level==='Low'?'Lite':level)
  }catch(err){ctx.clearRect(0,0,canvas.width,canvas.height);msg.textContent=model.entities.length?err.message:'Choose Architecture → Room, then pick two corners.'}
  }
