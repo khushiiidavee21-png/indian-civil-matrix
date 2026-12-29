@@ -1,0 +1,303 @@
+import {sunMap,finish} from './light.mjs'
+import {extract} from './review.mjs'
+import {bbox,rect,need,inside,units} from './geometry.mjs'
+import {phases} from './office.mjs'
+// Box list in metres, independent of camera. Vertical dimensions are preview inputs.
+export function scene(d,o){
+ let {walls,rooms,es,faults}=extract(d),{H,T,D,S,W,stage,roof,open,floor}=o
+ need(walls.length,'Assign a room use to a rectangle or draw Wall lines first.')
+ need(!faults.length,faults[0]?.text)
+ need(T>0&&H>1.7&&D>0&&D<=H&&S>=0&&W>0&&S+W<=H,'Check preview heights and thickness.')
+ let boxes=[],on=f=>floor<0||floor===f
+ function add(x,y,z,w,b,h,color,type){
+ if(o.cutaway&&['wall','frame','door','panel','glass','trim','handle'].includes(type)){
+ h=Math.min(h,(Math.floor((z+.00001)/H)+.0)*H+H*.54-z)
+ }
+ if(Math.min(w,b,h)>1e-6)boxes.push({x,y,z,X:x+w,Y:y+b,Z:z+h,color,type})}
+ if(d.site?.length===4&&floor<=0&&stage>=1){
+ let {a,b,w,h}=bbox(d.site)
+ add(a,b,-.15,w,h,.11,stage<19?0xa89479:0x84976c,'plot')
+ if(d.road){add(a+w,b,-.14,d.road,h,.09,0x53565c,'road');for(let y=b;y<b+h-.9;y+=2.1)add(a+w+d.road*.5,y,-.05,.09,.9,.01,0xe0dabe,'paint')}
+ }
+ if(d.training&&stage>=19&&floor<=0){
+ // Garden beds in the editable sample only. Do not populate an occupied footprint.
+ const clear=(x,y,r)=>!es.some(e=>!e.floor&&rect(e)&&inside([x,y],e.p))
+ function plant(x,y,r,t){
+ if(!clear(x,y,r))return
+ add(x-.04,y-.04,-.04,.08,.08,t,0x805437,'trunk')
+ let N=o.detail===false?1:8
+ for(let i=0;i<N;i++){
+ let a=i*2.4,f=i/N,cx=x+Math.cos(a)*f*r*.7,cy=y+Math.sin(a)*f*r*.7,cz=t+.25*r-f*.6*r,cr=r*(N===1?1:.56)
+ add(cx-cr,cy-cr,cz-cr,cr*2,cr*2,cr*2,[0x87a947,0x678c40,0x5a8034,0x47692f][i%4],'leaf')
+ }}
+ for(let n=0;n<9;n++)plant(12.6+n*.29,8.76,.19,.28)
+ for(let n=0;n<10;n++)plant(.3,1+n*.77,.24,.31)
+ plant(14.1,7.22,1.15,2.4)
+ plant(12.91,6.15,.38,.54)
+ for(let n=0;n<5;n++)if(clear(12.55+n*.56,5.8,.2))add(12.31+n*.56,5.57,-.039,.49,.46,.04,0xcfbd9e,'paving')
+ }
+ if(stage>=19)for(let e of es.filter(e=>on(e.floor)&&e.role==='Parking'&&rect(e))){let {a,b,w,h}=bbox(e.p);add(a,b,-.04,w,h,.04,0xbfbdb4,'paving')}
+ for(let e of rooms.filter(e=>on(e.floor))){
+ let {a,b,w,h}=bbox(e.p),z=e.floor*H
+ if(stage>=2&&stage<12){
+ for(let i of [0,1]){add(a,b+i*h,z-.036,w,.03,.04,0xf8edc9,'setout');add(a+i*w,b,z-.036,.03,h,.04,0xf8edc9,'setout')}
+ }
+ if(stage>=12)add(a,b,z-.025,w,h,.025,stage<16?0xb2b0a7:e.role==='Toilet'?0xa2bfbc:0xdfc7a6,'surface')
+ if(stage>=16&&o.detail!==false){
+ for(let i=1;i<w/.6&&i<55;i++)add(a+i*.6,b,z,.012,h,.002,0xb3a38b,'joint')
+ for(let i=1;i<h/.6&&i<55;i++)add(a,b+i*.6,z,w,.012,.002,0xb3a38b,'joint')
+ }
+ if((roof||stage===12)&&stage>=12&&d.rates?.slab>0)add(a,b,z+H-d.rates.slab,w,h,+d.rates.slab,0x9da2a5,'slab')
+ }
+ for(let e of es.filter(e=>on(e.floor)&&e.role==='Furniture'&&rect(e)&&stage===20)){
+ let {a,b,w,h}=bbox(e.p),z=e.floor*H,kind=d.entities[e.i].name
+ if(kind==='Chair'){
+ add(a,b,z+.42,w,h,.085,0x916642,'wood')
+ add(a,b+h-.065,z+.48,w,.055,.46,0x895a32,'wood')
+ for(let x of [a,a+w-.045])for(let y of [b,b+h-.045])add(x,y,z,.045,.045,.42,0x5a412a,'wood')
+ }else if(kind==='Counter'){
+ add(a,b,z,w,h,.83,0x925e37,'wood');add(a-.025,b-.025,z+.83,w+.05,h+.05,.06,0x42464b,'counter')
+ for(let x=.1;x<w-.18;x+=.5)add(a+x,b-.012,z+.68,.18,.023,.022,0xb9b7a7,'handle')
+ if(w>1.5){add(a+.33,b+.055,z+.89,.82,.45,.015,0xb0bdc5,'sink');add(a+.38,b+.1,z+.905,.72,.35,.01,0x647987,'sink')}
+ }else if(kind==='Table'){
+ add(a,b,z+.67,w,h,.05,0x996236,'wood')
+ for(let x of [a,a+w-.05])for(let y of [b,b+h-.05])add(x,y,z,.05,.05,.67,0x66402e,'furniture')
+ }else{
+ if(kind==='Bed'){
+ add(a,b+.96*h,z,w,.06,1.03,0x6c4229,'wood')
+ add(a-.03,b-.025,z+.48,w+.06,h*.58,.06,0xc1a282,'fabric')
+ for(let i of [.09,.53])add(a+w*i,b+.69*h,z+.5,w*.38,h*.2,.135,0xfffbef,'fabric')
+ }else if(kind==='Sofa'){
+ for(let x of [a,a+w-.14])add(x,b,z+.28,.14,h,.39,0x3d6266,'fabric')
+ for(let i=0;i<3;i++)add(a+.155+i*(w-.3)/3,b+.02,z+.48,(w-.3)/3-.025,h*.74,.085,0x87a3a1,'fabric')
+ }
+ add(a,b,z,w,h,.28,0x905d42,'furniture')
+ add(a,b,z+.28,w,h,.2,kind==='Bed'?0xe3dac8:0x8aa6a6,'furniture')
+ add(a,b+.8*h,z+.48,w,.2*h,kind==='Sofa'?.35:.12,kind==='Bed'?0xfffaf0:0x526e71,'furniture')
+ }}
+ if(stage>=13)for(let q of walls.filter(e=>on(e.floor))){
+ let {lo,hi,constant:c,axis,floor:f}=q
+ function run(a,b,z,h,col=stage<15?0xb46c4c:stage<17?0xbcb7a8:0xf4ecda,type='wall',t=T){
+ if(stage===13&&type==='wall'&&o.progress!=null)h=Math.min(h,H*o.progress-z)
+ let u=[a,c-t/2],r=[b-a,t];add(u[axis],u[1-axis],f*H+z,r[axis],r[1-axis],h,col,type)}
+ for(let g of q.gaps.sort((a,b)=>a.lo-b.lo)){
+ run(lo,g.lo,0,H);lo=g.hi
+ let s=g.door?0:S,h=g.door?D:W
+ run(g.lo,g.hi,0,s);run(g.lo,g.hi,s+h,H-s-h)
+ if(stage>=18&&!(open&&g.door)){
+ run(g.lo,g.hi,s,h,g.door?0x875537:0x68a2b7,g.door?'door':'glass',T*.35)
+ if(g.door){
+ run(g.lo+.07,g.hi-.07,.16,h*.38,0xac744b,'panel',T*.43)
+ run(g.lo+.07,g.hi-.07,h*.52,h*.41,0xac744b,'panel',T*.43)
+ run(g.hi-.19,g.hi-.07,h*.47,.04,0xe6ba6b,'handle',T*.74)
+ }else{run(g.lo,g.hi,s,h*.035,0x375561,'frame',T*1.16);run(g.lo,g.hi,s+h/2,.035,0x375561,'frame',T*.55);for(let x of [g.lo,g.hi-.034])run(x,x+.034,s,h,0x603c2e,'frame',T*.91);let mid=(g.lo+g.hi)/2;run(mid-.025,mid+.025,s,h,0x254552,'frame',T*.55)}
+ }}
+ run(lo,hi,0,H)
+ if(stage>=17){let a=q.lo;for(let g of q.gaps.filter(g=>g.door)){run(a,g.lo,0,.12,0x796454,'trim',T+.025);a=g.hi}run(a,q.hi,0,.12,0x796454,'trim',T+.025)}
+ }
+ return boxes
+}
+// Depth-buffered software renderer. Clip in camera space before perspective division.
+export function render(ctx,boxes,v){
+ let {width:w,height:h}=ctx.canvas,im=ctx.createImageData(w,h),pixels=new Uint32Array(im.data.buffer),depth=new Float32Array(w*h),mat=new Uint32Array(w*h);let id=0
+ let {yaw,pitch,eye,ortho,size,night,cut,ghost}=v,co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),k=ortho?Math.min(w,h)/size:w*.78*(v.focal||1)
+ function color(c,f){let m=f*(night?.48:1);return 0xff000000|Math.min(255,(c>>16)*m)|Math.min(255,(c>>8&255)*m)<<8|Math.min(255,(c&255)*m+(night?18:0))<<16}
+ for(let y=0;y<h;y++)pixels.fill(color(ortho?0x263644:y<h/2?0xc9deeb:0x91a593,.9+.1*y/h),y*w,(y+1)*w)
+ function camera(p){let [x,y,z]=p.map((a,i)=>a-eye[i]),d=co*x+si*y;return [-si*x+co*y,cp*z-sp*d,cp*d+sp*z]}
+ function project([x,y,z]){let f=ortho?k:k/z;return [w/2+x*f,h/2-y*f,ortho?-z:1/z]}
+ function tri(a,b,c,C,glass){
+ let [x,y,z]=a,u=b[0]-x,r=b[1]-y,l=c[0]-x,t=c[1]-y,det=u*t-l*r
+ if(Math.abs(det)<1e-8)return
+ let L=Math.max(0,Math.ceil(Math.min(x,b[0],c[0]))),R=Math.min(w-1,Math.max(x,b[0],c[0])),Y=Math.min(h-1,Math.max(y,b[1],c[1]))
+ for(let j=Math.max(0,Math.ceil(Math.min(y,b[1],c[1])));j<=Y;j++){
+ for(let i=L;i<=R;i++){
+ let A=((i-x)*t-(j-y)*l)/det,B=((j-y)*u-(i-x)*r)/det
+ if(A< -1e-7||B< -1e-7||A+B>1.0000001)continue
+ let d=z+A*(b[2]-z)+B*(c[2]-z),p=i+j*w
+ if(d<=depth[p])continue
+ if(glass)pixels[p]=0xff000000|((C&0xfefefe)+(pixels[p]&0xfefefe))>>>1
+ else{depth[p]=d;pixels[p]=C;mat[p]=id}
+ }}}
+ if(ortho)depth.fill(-Infinity)
+ for(let b of boxes){
+ id++;if(b.Y<=cut)continue
+ if(b.type==='leaf'&&b.y>=cut){
+ let q=camera([(b.x+b.X)/2,(b.y+b.Y)/2,(b.z+b.Z)/2]),radius=(b.X-b.x)/2
+ if(q[2]<=radius)continue
+ let [x,y]=project(q),r=radius*(ortho?k:k/q[2])
+ for(let j=Math.max(0,Math.floor(y-r));j<=Math.min(h-1,y+r);j++)for(let i=Math.max(0,Math.floor(x-r));i<=Math.min(w-1,x+r);i++){
+ let u=(i-x)/r,t=(j-y)/r,g=1-u*u-t*t
+ if(g<=0)continue
+ let vz=Math.sqrt(g),z=q[2]-radius*vz,d=ortho?-z:1/z,p=j*w+i
+ if(d>depth[p]){mat[p]=id;depth[p]=d;pixels[p]=color(b.color,.65+.4*vz-.36*t+.18*u)}
+ }
+ continue
+ }
+ let points=Array.from({length:8},(_,i)=>camera([i&1?b.X:b.x,i&2?b.Y:Math.max(cut,b.y),i&4?b.Z:b.z]))
+ for(let [index,ids] of [[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]].entries()){
+ let poly=[]
+ for(let i=0;i<4;i++){
+ let a=points[ids[i]],b=points[ids[(i+1)%4]]
+ if(a[2]>=.035)poly.push(a)
+ if((a[2]>=.035)!==(b[2]>=.035))poly.push(a.map((q,j)=>q+(b[j]-q)*(.035-a[2])/(b[2]-a[2])))
+ }
+ let p=poly.map(project),C=color(b.color,[.53,1,.85,.66,.72,.92][index])
+ for(let i=2;i<p.length;i++)tri(p[0],p[i-1],p[i],C,ghost&&b.type==='wall')
+ }}
+ if(v.detail)finish(im,depth,mat,boxes,v,k)
+ ctx.putImageData(im,0,0)
+}
+
+export function viewer(d,show,commit){
+ let {rooms,walls}=extract(d),B=bbox(walls.flatMap(q=>[q.lo,q.hi].map(x=>q.axis?[q.constant,x]:[x,q.constant]))),levels=[...new Set(walls.map(q=>q.floor))].sort((a,b)=>a-b)
+ need(walls.length,'Use RECTANGLE with a room use or LINE with Wall first.')
+ let approved=d.status.startsWith('APPROVED')||d.training,defaults={H:['Floor height',d.rates.height||3],T:['Wall',d.rates.thick||.15],D:['Door',d.rates.door||2.1],S:['Sill',d.rates.sill||.9],W:['Window',d.rates.window||1.2]}
+ show('Model inspection','<div id="modelUI"><div class="row"><select id="camera"><option>Cutaway</option><option>Isometric</option><option>Perspective</option><option>South elevation</option>'+(rooms.length?'<option>Walk</option>':'')+'</select><select id="fl"><option value="-1">All levels</option>'+levels.map(f=>'<option value="'+f+'">Floor '+f+'</option>').join('')+'</select><select id="quality"><option>Medium</option><option>Low</option><option>High</option></select><button id="night">Night</button><button id="doors">Open doors</button><button id="ghost">Fade walls</button>'+(d.rates.slab>0?'<button id="roof">Show slabs</button>':'')+'</div><canvas id="screen" style="width:100%;height:48vh;touch-action:none;display:block;margin:8px 0"></canvas><div class="row"><button data-k="a">←</button><button data-k="w">↑</button><button data-k="s">↓</button><button data-k="d">→</button><label>Zoom<input type="range" min=".3" max="5" step=".05" value="1" id="mag"></label><label>Section<input type="range" min="0" max=".99" step=".01" value="0" id="section"></label><label>Speed<input id="speed" type="range" min=".5" max="4" step=".25" value="1.5"></label></div><p id="sceneStatus"></p>'+
+ (approved?'<div class="row"><button id="playstage">Build</button><input type="range" min="1" max="20" value="20" id="phase"><b id="phaseName"></b></div>':'<p>Construction sequence unlocks on exercise approval.</p>')+
+ '<details><summary>Preview assumptions · metres</summary><div class="row">'+Object.entries(defaults).map(([k,[title,val]])=>'<label>'+title+'<input style="width:72px" type="number" step=".05" id="pv'+k+'" value="'+val+'"></label>').join('')+'</div></details><p>Drag to look or orbit. WASD or hold arrows to move. Select a floor to enter it. Illustrative vertical dimensions above, illustrative furniture and thin floor markers are excluded from quantities. Supply slab depth in BOQ for roof geometry. Unsupported construction stages retain the last model.</p></div>',true)
+ let $=k=>document.getElementById(k),canvas=$('screen'),ctx=canvas.getContext('2d'),v={night:false,ghost:false},o={open:false,roof:false},center=B.o.slice(),yaw=1.91,pitch=-1.03,walk=false,eye,boxes=[],timer,raf,keys=new Set(),last=0,drag
+ let idle,paintId,walkX=0,walkY=0
+ function requestPaint(){if(!paintId)paintId=requestAnimationFrame(()=>{paintId=0;paint(true)})}
+ $('quality').value=innerWidth<640?'Low':'Medium'
+ let edits=rooms.filter(r=>rect(d.entities[r.i]))
+ if(edits.length){
+ $('screen').insertAdjacentHTML('beforebegin','<div class="row"><label>Room<select id="space">'+edits.map(r=>'<option value="'+r.i+'">'+r.role+' #'+(r.i+1)+'</option>').join('')+'</select></label><label>Wall<select id="side"><option>East</option><option>North</option><option>West</option><option>South</option></select></label><label>Outward Δ ('+d.units+')<input id="delta" type="number" step="any" style="width:80px"></label><button id="shift">Move wall</button></div>')
+ if(d.training&&edits.some(e=>e.role==='Kitchen'))$('space').value=edits.find(e=>e.role==='Kitchen').i
+ $('shift').onclick=()=>{try{commit(shiftWall(d,+$('space').value,$('side').selectedIndex,Number($('delta').value)*units[d.units]))}catch(e){$('sceneStatus').textContent=e.message}}
+ $('space').onchange=()=>{let room=d.entities[+$('space').value];center=bbox(room.p).o;if(walk)$('fl').value=room.floor;update(walk)}
+ }
+ function paint(moving=false){
+ clearTimeout(idle)
+ let size=Math.max(B.w,B.h,(levels.at(-1)+1)*o.H,2),M=+$('mag').value,aspect=canvas.width/canvas.height
+ v.ortho=!walk&&$('camera').value!=='Perspective'
+ v.size=size*(aspect>1.3?1.15:1.58)/M;v.yaw=yaw;v.pitch=pitch;v.cut=+$('section').value?B.b+$('section').value*B.h:-Infinity
+ v.focal=walk?.77*M:1
+ let radius=v.ortho?size*6:size*1.55*Math.max(1,aspect)/M
+ v.eye=walk?eye:[center[0]-radius*Math.cos(yaw)*Math.cos(pitch),center[1]-radius*Math.sin(yaw)*Math.cos(pitch),(o.floor<0?(levels.at(-1)+1)/2:o.floor+.5)*o.H-radius*Math.sin(pitch)]
+ v.detail=!moving&&!timer&&$('quality').value!=='Low'
+ v.H=o.H
+ if(v.detail&&!v.night&&!v.light)v.light=sunMap(boxes,$('quality').value==='High'?1024:512)
+ render(ctx,boxes,v)
+ if(moving)idle=setTimeout(()=>paint(),130)
+ }
+ function update(spawn=false){
+ try{
+ let width=Math.min(canvas.clientWidth*devicePixelRatio,({Low:480,Medium:840,High:1280})[$('quality').value])
+ canvas.width=width;canvas.height=width*canvas.clientHeight/Math.max(1,canvas.clientWidth)
+ for(let k in defaults)o[k]=Number($('pv'+k).value)
+ o.stage=+$('phase')?.value||20;o.floor=+$('fl').value
+ walk=$('camera').value==='Walk';o.walk=walk
+ if(walk&&(spawn||!eye)){
+ let room=rooms.find(e=>(o.floor<0||e.floor===o.floor)&&e.i===+$('space')?.value)||rooms.find(e=>e.floor===o.floor)||rooms[0];o.floor=room.floor;$('fl').value=o.floor
+ if($('space'))$('space').value=room.i
+ let start=entryPoint(room,scene(d,{...o,cutaway:false}),o.H)
+ eye=start.eye;yaw=start.yaw;pitch=-.28;$('section').value=0
+ }
+ o.cutaway=$('camera').value==='Cutaway'&&!o.roof&&o.stage===20
+ o.detail=$('quality').value!=='Low'
+ v.light=null;boxes=scene(d,o);if(v.ghost)boxes.sort((a,b)=>Number(a.type==='wall')-Number(b.type==='wall'))
+ $('sceneStatus').textContent=(walk?'Eye '+eye.map(x=>x.toFixed(1)).join(', ')+' m':'Plan extent '+B.w.toFixed(2)+' × '+B.h.toFixed(2)+' m')+' · '+rooms.length+' room(s) · '+(o.open?'Doors open':'Doors shut')
+ if(approved)$('phaseName').textContent=o.stage+' / 20 · '+phases[o.stage-1]+(shown().includes(o.stage)?'':' · not modelled without details')
+ paint()
+ }catch(e){$('sceneStatus').textContent=e.message}
+ }
+ canvas.insertAdjacentHTML('beforebegin','<div class="padWrap"><div id="stick" hidden aria-label="Walk direction"><b></b></div></div>')
+ let stick=$('stick')
+ function steer(e){
+ let r=stick.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/32,y=(e.clientY-r.top-r.height/2)/32,n=Math.max(1,Math.hypot(x,y))
+ if(!keys.size&&!walkX&&!walkY){last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(step)}
+ walkX=x/n;walkY=-y/n;stick.firstChild.style.transform='translate('+walkX*30+'px,'+(-walkY*30)+'px)'
+ }
+ stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)}
+ stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))steer(e)}
+ stick.onlostpointercapture=()=>{walkX=walkY=0;stick.firstChild.style.transform='none'}
+ $('camera').onchange=()=>{stick.hidden=$('camera').value!=='Walk';let elev=$('camera').value==='South elevation';yaw=elev?Math.PI/2:$('camera').value==='Cutaway'?1.91:2.3;pitch=elev?0:$('camera').value==='Cutaway'?-1.03:-.615;center=B.o.slice();update(true)}
+ $('fl').onchange=()=>update(true)
+ for(let k of ['quality','mag','section',...Object.keys(defaults).map(k=>'pv'+k)])$(k).oninput=()=>update()
+ for(let [k,a,t,label] of [['night',v,'night','Night'],['doors',o,'open','Open doors'],['roof',o,'roof','Show slabs'],['ghost',v,'ghost','Fade walls']])if($(k))$(k).onclick=()=>{a[t]=!a[t];$(k).textContent=a[t]?({night:'Day',doors:'Close doors',roof:'Hide slabs',ghost:'Solid walls'})[k]:label;update()}
+ canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointermove=e=>{if(drag){yaw-=(e.clientX-drag[0])*.008;pitch=Math.max(-1.56,Math.min(1.56,pitch+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];requestPaint()}}
+ canvas.onlostpointercapture=()=>drag=null
+ canvas.onwheel=e=>{e.preventDefault();$('mag').value*=(e.deltaY<0?1.15:.87);paint()}
+ function step(t){
+ if(!keys.size&&!walkX&&!walkY)return
+ let delta=Math.min(.04,(t-last)/1000)*$('speed').value*(walk?1:3),u=keys.has('w')-keys.has('s')+walkY,r=keys.has('d')-keys.has('a')+walkX;last=t
+ if(walk&&!eye){keys.clear();return}
+ let p=walk?eye:center
+ for(let [i,dx] of [u*Math.cos(yaw)+r*Math.sin(yaw),u*Math.sin(yaw)-r*Math.cos(yaw)].entries()){
+ let q=p.slice();q[i]+=dx*delta
+ if(!walk||!boxes.some(b=>b.type!=='leaf'&&q[0]>b.x-.15&&q[0]<b.X+.15&&q[1]>b.y-.15&&q[1]<b.Y+.15&&b.Z>eye[2]-1.4&&b.z<eye[2]+.12))p[i]=q[i]
+ }
+ if(walk){
+ let room=rooms.find(r=>r.floor===o.floor&&inside(eye.slice(0,2),r.p))
+ $('sceneStatus').textContent=(room?.role||'Outside')+' · Floor '+o.floor+' · '+eye[0].toFixed(2)+', '+eye[1].toFixed(2)+' m'
+ }
+ paint(true);raf=requestAnimationFrame(step)
+ }
+ function press(k){if(!keys.size&&!walkX&&!walkY){cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(step)}keys.add(k)}
+ let controls=new AbortController(),opts={signal:controls.signal}
+ window.addEventListener('keydown',e=>{if(!/INPUT|SELECT/.test(e.target.tagName)&&/^[wasd]$/i.test(e.key))press(e.key.toLowerCase())},opts)
+ window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()),opts)
+ window.addEventListener('blur',()=>keys.clear(),opts)
+ window.addEventListener('resize',()=>update(),opts)
+ for(let b of document.querySelectorAll('[data-k]')){b.style.touchAction='none';b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(b.dataset.k)};b.onlostpointercapture=()=>keys.delete(b.dataset.k)}
+ function shown(){return [1,2,...(d.rates.slab>0?[12]:[]),13,15,16,17,18,19,20]}
+ function stop(){delete o.progress;clearInterval(timer);timer=null;$('playstage').textContent='Build'}
+ if(approved){
+ $('phase').oninput=()=>{stop();update()}
+ $('playstage').onclick=()=>{
+ if(timer){stop();return}
+ if(+$('phase').value===20)$('phase').value=1
+ $('playstage').textContent='Pause';update()
+ let tick=0
+ timer=setInterval(()=>{
+ let phase=+$('phase').value
+ if(phase===13&&tick<10){o.progress=++tick/10;update();return}
+ if(phase!==13&&++tick<5)return
+ tick=0
+ let next=shown().find(k=>k>phase)||20
+ o.progress=next===13?.025:1
+ $('phase').value=next;if(next===20)stop();update()
+ },200)
+ }
+ }
+ $('dialog').addEventListener('close',()=>{clearTimeout(idle);cancelAnimationFrame(paintId);clearInterval(timer);keys.clear();cancelAnimationFrame(raf);controls.abort()},{once:true})
+ update()
+}
+
+// Signed outward displacement. A shared edge may only move with its neighbour in 2D.
+export function shiftWall(d,i,side,delta){
+ let es=structuredClone(d.entities),e=es[i],b=bbox(e.p),axis=side%2,anchor=[b.c,b.d,b.a,b.b][side],step=delta*(side<2?1:-1)
+ need(rect(e)&&Number.isFinite(delta)&&Math.abs(delta)>.000001&&Math.abs(delta)<100,'Enter a nonzero wall change.')
+ need((axis?b.h:b.w)+delta>.1,'Room would collapse.')
+ let on=p=>Math.abs(p[axis]-anchor)<1e-6&&p[1-axis]>=(axis?b.a:b.b)-1e-6&&p[1-axis]<=(axis?b.c:b.d)+1e-6
+ let {walls}=extract(d)
+ for(let q of walls.filter(q=>q.owners.some(r=>r.i===i)&&q.axis!==axis&&Math.abs(q.constant-anchor)<1e-6)){
+ need(q.owners.length===1,'Shared edge. Edit adjacent spaces together in 2D.')
+ for(let g of q.gaps){let x=es[g.e.i];need(x.k==='line','Explode grouped openings first.');for(let p of x.p)p[axis]+=step}
+ }
+ for(let x of es)if(x===e||x.floor===e.floor&&x.k==='dimension'&&x.p.every(p=>e.p.some(a=>Math.hypot(a[0]-p[0],a[1]-p[1])<1e-6)))for(let p of x.p)if(on(p))p[axis]+=step
+ let next={...d,entities:es},m=extract(next)
+ need(!m.faults.length,'An opening would lose its wall. Move the opening first.')
+ let c=bbox(e.p)
+ for(let r of m.rooms.filter(r=>r.i!==i&&r.floor===e.floor)){let q=bbox(r.p);need(c.a>=q.c-1e-6||c.c<=q.a+1e-6||c.b>=q.d-1e-6||c.d<=q.b+1e-6,'Room overlap. Adjust the neighbouring plan.')}
+ need(!d.site||e.p.every(p=>inside(p,d.site)),'Wall would leave the site.')
+ return es
+}
+
+// Prefer a standing location with clearance to both fittings and walls.
+export function entryPoint(room,boxes,H){
+ let a=bbox(room.p),z=room.floor*H,best=null,score=-Infinity
+ let obstacles=boxes.filter(b=>b.Z>z+.13&&b.z<z+1.7&&b.type!=='leaf')
+ for(let i=1;i<12;i++)for(let j=1;j<12;j++){
+ let x=a.a+a.w*i/12,y=a.b+a.h*j/12
+ let space=Math.min(x-a.a,a.c-x,y-a.b,a.d-y)
+ for(let b of obstacles)space=Math.min(space,Math.hypot(Math.max(0,b.x-x,x-b.X),Math.max(0,b.y-y,y-b.Y)))
+ if(space<.23)continue
+ let distance=Math.hypot(x-a.o[0],y-a.o[1])
+ let s=Math.min(space,.58)+distance*.18-(x+y)*.007
+ if(s>score){score=s;best=[x,y,z+1.55]}
+ }
+ need(best,'No walkable space here. Select a larger room or move furniture.')
+ return {eye:best,yaw:Math.atan2(a.o[1]-best[1],a.o[0]-best[0])}
+}

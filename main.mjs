@@ -26,20 +26,20 @@ function home(){
  let n=Object.keys(db.best).length
  app.innerHTML='<div class="intro head"><div><div class="eyebrow">Indian Civil Matrix / Field simulations</div><h1>ICM Simulation Studio</h1><p>Calculate. Design. Simulate. Learn. · Created by Khushi Dave</p></div><div><h2>'+n+' / 100</h2><small>Challenges cleared</small></div></div><section class="cards">'+games.map(([id,name,d],i)=>'<article class="card"><canvas aria-label="'+name+' illustration"></canvas><div class="copy"><small>0'+(i+1)+' &nbsp; / &nbsp; '+progress(id)+' of 20 cleared</small><h2>'+name+'</h2><p>'+d+'</p><progress value="'+progress(id)+'" max="20"></progress><div class="row"><a class="btn primary" href="#'+id+'/'+(db.last[id]??1)+'">'+(db.last[id]!=null?'Continue':'Play')+'</a><a class="btn" href="#'+id+'">Levels</a></div></div></article>').join('')+'</section><div class="intro"><h2>Field honours</h2><div class="awards">'+games.map(([id],i)=>'<span class="badge '+(progress(id)>=5?'earned':'')+'">'+(progress(id)>=5?'★ ':'☆ ')+['Span specialist','Frame analyst','River keeper','Site lead','Town architect'][i]+' · '+Math.min(5,progress(id))+'/5</span>').join('')+'</div><p>Clear five challenges in a discipline to earn its badge. Scores and saves stay in this browser.</p></div>'
  app.querySelectorAll('canvas').forEach(cover)
- app.querySelector('.card:last-child .copy').insertAdjacentHTML('beforeend','<div class="row" style="margin-top:10px"><a class="btn" href="cad/index.html">CAD Career</a><a class="btn" href="cad/index.html?free=1">Free CAD</a></div>')
+ app.querySelector('.card:last-child .copy').insertAdjacentHTML('beforeend','<div class="row" style="margin-top:10px"><a class="btn" href="cad-office.html">CAD Career</a><a class="btn" href="cad-office.html?free=1">Free CAD</a></div>')
 }
 async function route(){
  flush?.();flush=null;let seq=++session;cancelAnimationFrame(frame);modal.close();app.className='';window.onkeydown=null;document.onvisibilitychange=null;window.onpagehide=null;window.scrollTo(0,0)
  let [id,num]=location.hash.slice(1).split('/'),game=games.find(g=>g[0]===id)
  if(!game)return home()
  let name=game[1]
- app.innerHTML='<div class="loading"><img src="../mark.svg" width="60"><h2>Opening '+name+'…</h2></div>'
+ app.innerHTML='<div class="loading"><img src="mark.svg" width="60"><h2>Opening '+name+'…</h2></div>'
  let g
  try{g=await import('./'+id+'.mjs')}catch{app.innerHTML='<p>Game files unavailable. Check your connection and open this site over HTTPS.</p>';return}
  if(seq!==session)return
  let l=Number(num),key=id+'-'+l
  if(!Number.isInteger(l)||l<0||l>20){
- app.innerHTML='<div class="head"><h2>'+name+'</h2><div class="row"><a href="#">Studio</a><a class="btn primary" href="#'+id+'/0">Sandbox</a></div></div><p>All missions are open for practice. Clear each for a personal best.</p>'+tiers.map((t,i)=>'<h3 style="margin-top:22px">'+t+'</h3><div class="levels">'+Array.from({length:5},(_,j)=>{let a=i*5+j+1,k=id+'-'+a;return '<a class="btn" href="#'+id+'/'+a+'"><small>'+a+' · '+(db.best[k]?'★ '+db.best[k]:db.slots[k]?'Resume':'Play')+'</small><strong>'+g.goal(a)+'</strong></a>'}).join('')+'</div>').join('');if(id==='city')app.querySelector('.head').insertAdjacentHTML('afterend','<div class="row" style="margin-top:10px"><a class="btn" href="cad/index.html">CAD Career</a><a class="btn" href="cad/index.html?free=1">Free CAD</a></div>');return}
+ app.innerHTML='<div class="head"><h2>'+name+'</h2><div class="row"><a href="#">Studio</a><a class="btn primary" href="#'+id+'/0">Sandbox</a></div></div><p>All missions are open for practice. Clear each for a personal best.</p>'+tiers.map((t,i)=>'<h3 style="margin-top:22px">'+t+'</h3><div class="levels">'+Array.from({length:5},(_,j)=>{let a=i*5+j+1,k=id+'-'+a;return '<a class="btn" href="#'+id+'/'+a+'"><small>'+a+' · '+(db.best[k]?'★ '+db.best[k]:db.slots[k]?'Resume':'Play')+'</small><strong>'+g.goal(a)+'</strong></a>'}).join('')+'</div>').join('');if(id==='city')app.querySelector('.head').insertAdjacentHTML('afterend','<div class="row" style="margin-top:10px"><a class="btn" href="cad-office.html">CAD Career</a><a class="btn" href="cad-office.html?free=1">Free CAD</a></div>');return}
  if(id==='city'){location.replace('town.html?mission='+l);return}
  let s=db.slots[key]||g.init(l),history=[],paused=!!s.running,buffer=0,last=0,t=0,delay=0,ink,cursor=[480,250],down=null,tip=0
  db.last[id]=l

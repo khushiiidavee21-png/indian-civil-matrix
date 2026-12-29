@@ -69,7 +69,7 @@ function info(i){
  let eligible=!road(k)&&!['river','village','clinic'].includes(k)
  $('parcel').textContent=address(i)+' · 50 × 50 m · N up in CAD'+(eligible?'':' · reserved')
  $('designCAD').hidden=!eligible
- $('designCAD').onclick=()=>location.href='cad/index.html?doc=town-'+l+'-'+i
+ $('designCAD').onclick=()=>location.href='cad-office.html?doc=town-'+l+'-'+i
  let reason=r.closed.includes(i)?'Flood closure. Water is above the 150 mm access threshold.':road(k)?(r.net.has(i)?'Connected to west gate. '+r.traffic[i]+' PCU/h.':'Road cut off from west gate.'):near(i).some(j=>r.net.has(j))?'Dry road frontage available.':'No dry street frontage.'
  let msg=address(i)+' · '+u+' · RL '+elevation(i).toFixed(2)+' m. '+reason
  if(i===dip)msg+=' The local hollow receives '+r.flow.toFixed(2)+' m³/s. Run a drain to M7 or route vehicles around it.'
@@ -136,7 +136,7 @@ $('submit').onclick=()=>{
  if(!r.ok||!s.tested)return
  let score=1000+Math.max(0,b.budget-cost(s))-Math.max(0,r.route.length-11)*10-Math.round(r.peak*100)
  if(l){db.best['city-'+l]=Math.max(score,db.best['city-'+l]||0);save()}
- modal('PLANNING BOARD   /   '+(l?'SCORE '+score:'PRACTICE'),'Plan accepted',r.households+' families can move into connected housing. The ambulance has a '+(r.route.length-1)*50+' m dry approach. Your proposal costs ₹'+(cost(s)/100).toFixed(2)+' crore.\n\n'+(r.depth>.15?'You routed around the low point. The underpass still needs a flood closure.':'The underpass stayed within the mission access limit.'),[...(l&&l<20?[['Next mission',()=>location.href='town.html?mission='+(l+1)]]:[]),['Review plan'],['All missions',()=>location.href='index.html#city']])
+ modal('PLANNING BOARD   /   '+(l?'SCORE '+score:'PRACTICE'),'Plan accepted',r.households+' families can move into connected housing. The ambulance has a '+(r.route.length-1)*50+' m dry approach. Your proposal costs ₹'+(cost(s)/100).toFixed(2)+' crore.\n\n'+(r.depth>.15?'You routed around the low point. The underpass still needs a flood closure.':'The underpass stayed within the mission access limit.'),[...(l&&l<20?[['Next mission',()=>location.href='town.html?mission='+(l+1)]]:[]),['Review plan'],['All missions',()=>location.href='simulation.html#city']])
  refresh();sound(740)
 }
 new ResizeObserver(redraw).observe(canvas)
