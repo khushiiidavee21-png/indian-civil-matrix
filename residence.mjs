@@ -31,7 +31,7 @@ export function signature(code){
  item('Furniture',5.04,10.22,1.32,.45,'Shrine')
  item('Stair',6.6,8.6,5.5,1.5,'Terrace stair').steps=18
  door(6.85,8.6,1)
- item('Slab',12.1,8.6,2.6,1.5,'Balcony')
+ item('Slab',12.1,8.6,2.6,1.5,'Balcony').floor=1
  item('Furniture',12.7,1,1.92,4.35,'Car')
  item('Furniture',1.1,.86,1.75,.52,'Wardrobe')
  item('Furniture',1.1,4.9,1.75,.52,'Wardrobe')
@@ -39,5 +39,16 @@ export function signature(code){
  // Keep the stair, shrine and exterior circulation free of glazing at floor level.
  d.entities=d.entities.filter(e=>!(e.role==='Window'&&e.p[0][1]===8.6&&e.p[0][0]>4.8))
  d.entities.push(create('line',[[5.2,10.85],[6.2,10.85]],{layer:'Openings',role:'Window'}))
+ // First floor. Both balcony decks are at the first-floor datum.
+ function upper(...args){item(...args).floor=1}
+ upper('Bedroom',.8,.6,4,4,'Principal bedroom')
+ upper('Office',.8,4.6,4,4,'Library')
+ upper('Living',4.8,.6,7.3,8,'Family lounge')
+ upper('Slab',12.1,1,1.85,3.5,'Balcony')
+ for(let [role,points] of Object.entries({
+ Door:[[4.8,3,4.8,4],[4.8,5.2,4.8,6.2],[10.85,8.6,11.95,8.6],[12.1,2,12.1,3.1]],
+ Window:[[.8,1.4,.8,3.3],[.8,5.6,.8,7.6],[2,8.6,3.8,8.6],[1.6,.6,3.9,.6],[6,.6,8,.6],[9.4,.6,11.5,.6],[12.1,5,12.1,7.6],[6,8.6,8.3,8.6]]
+ }))for(let [x,y,X,Y] of points)d.entities.push(create('line',[[x,y],[X,Y]],{role,floor:1,layer:'Openings'}))
+ for(let a of [[1.8,2.1,1.9,2.2,'Bed'],[1.1,3.7,.48,.5,'Table'],[3.9,3.7,.48,.5,'Table'],[1.2,.85,2.3,.55,'Wardrobe'],[1.65,7,2,.8,'Table'],[2.4,6.2,.56,.55,'Chair'],[1.1,4.9,2.6,.42,'Wardrobe'],[6,3.8,3.2,1,'Sofa'],[6.55,2.2,1.92,.92,'Table'],[9.55,2.45,.7,.74,'Chair'],[5.4,1,3.6,.45,'Counter'],[6.3,6.35,2.2,.85,'Table'],[6.5,5.6,.58,.54,'Chair'],[7.8,5.6,.58,.54,'Chair'],[12.55,3.5,.6,.6,'Chair'],[13.45,1.2,.38,1.8,'Planter'],[12.5,9.62,2,.38,'Planter']])upper('Furniture',...a)
  return d
 }

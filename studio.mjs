@@ -629,35 +629,45 @@ async function mini(model,home){
  if(!ctx){msg.textContent='Preview unavailable. Use 2D Plan.';return}
  const {scene,render,qualityLevel}=await import('./model.mjs')
  const {sunMap}=await import('./light.mjs')
- let angle=1.9,zoom=1,drag=null,timer,raf,dirty=true,items,midpoint,size
+ let view34=-1,angle=home?2.63:1.9,zoom=1,drag=null,timer,raf,dirty=true,items,midpoint,size
  function paint(fast=false){
  if(!home&&$('split32').hidden)return
  let level=res.value==='Auto'?qualityLevel():res.value
  try{
  const v=model.rates||{},H=v.height||3
+ const floor=home?Math.max(-1,view34):model.floor
+ const elevation=home&&view34===-2
  if(dirty){
- const floor=home?0:model.floor
- items=scene(model,{stage:20,floor,H,T:v.thick||.15,W:v.window||1.2,S:v.sill??.9,D:v.door||2.1,cutaway:true,detail:level!=='Low'})
- const pts=records(model).filter(e=>e.floor===floor&&['Wall','Room','Bedroom','Accessible bedroom','Kitchen','Dining','Stair','Living','Parking','Toilet','Hall','Shop','Office','Classroom','Tank','Furniture','Slab','Column','Beam','Fixture','Footing'].includes(e.role)).flatMap(e=>e.p)
+ items=scene(model,{stage:20,floor,H,T:v.thick||.15,W:v.window||1.2,S:v.sill??.9,D:v.door||2.1,roof:floor<0,cutaway:floor>=0,detail:level!=='Low'})
+ const pts=records(model).filter(e=>(floor<0||e.floor===floor)&&['Wall','Room','Bedroom','Accessible bedroom','Kitchen','Dining','Stair','Living','Parking','Toilet','Hall','Shop','Office','Classroom','Tank','Furniture','Slab','Column','Beam','Fixture','Footing'].includes(e.role)).flatMap(e=>e.p)
  need(pts.length,'Draw a room on this floor first.')
  let b=bbox(pts);midpoint=b.o;size=Math.max(b.w,b.h,3);dirty=false
  }
  let ratio=Math.max(.62,Math.min(2,canvas.clientWidth/Math.max(1,canvas.clientHeight)))
  let width=fast?220:Math.min(canvas.clientWidth*(devicePixelRatio||1),({Low:home?510:340,Medium:home?860:520,High:home?1180:740})[level])
  canvas.width=Math.max(1,width);canvas.height=Math.max(1,Math.round(width/ratio))
- let pitch=-1.04,r=size*6,detail=!fast&&level!=='Low'&&(home||level==='High')
- render(ctx,items,{yaw:angle,pitch,eye:[midpoint[0]-r*Math.cos(angle)*Math.cos(pitch),midpoint[1]-r*Math.sin(angle)*Math.cos(pitch),model.floor*H+1-r*Math.sin(pitch)],ortho:true,size:size*1.24/zoom,cut:-Infinity,H,detail,light:detail?sunMap(items,512):null})
- msg.textContent=(home?'Drag to orbit':'Live · F'+model.floor)+'  /  '+(level==='Low'?'Lite':level)
+ let pitch=elevation?0:floor<0?-.43:-1.04,r=size*6,detail=!fast&&level!=='Low'&&(home||level==='High')
+ render(ctx,items,{yaw:angle,pitch,eye:[midpoint[0]-r*Math.cos(angle)*Math.cos(pitch),midpoint[1]-r*Math.sin(angle)*Math.cos(pitch),(floor<0?H:floor*H+1)-r*Math.sin(pitch)],ortho:true,size:(elevation?Math.max(9.5,12.5/ratio):size*(floor<0?Math.max(1.04,1.32/ratio):1.24))/zoom,cut:-Infinity,H,detail,light:detail?sunMap(items,512):null})
+ msg.textContent=(elevation?'East elevation':home?'Drag to orbit':'Live · F'+model.floor)+'  /  '+(level==='Low'?'Lite':level)
  }catch(err){ctx.clearRect(0,0,canvas.width,canvas.height);msg.textContent=model.entities.length?err.message:'Choose Architecture → Room, then pick two corners.'}
  }
  function queue(){clearTimeout(timer);if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint(true)});timer=setTimeout(()=>paint(),180)}
  refreshSite=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(()=>paint(),90)}
- canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointerdown=e=>{if(home&&view34===-2)return;drag=e.clientX;canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{if(drag==null)return;angle+=(e.clientX-drag)*.012;drag=e.clientX;queue()}
  canvas.onlostpointercapture=()=>{drag=null}
  $('bigger32').onclick=()=>{zoom=Math.min(4,zoom*1.18);queue()}
  $('smaller32').onclick=()=>{zoom=Math.max(.4,zoom/1.18);queue()}
  res.onchange=()=>{try{localStorage.setItem('icm.quality32',res.value)}catch{}refreshSite()}
+ if(home){
+ const choices=document.querySelectorAll('[data-f34]')
+ for(let b of choices)b.onclick=()=>{
+ view34=+b.dataset.f34
+ for(let el of choices)el.setAttribute('aria-pressed',String(el===b))
+ angle=view34===-2?Math.PI:view34===-1?2.63:1.9
+ zoom=1;refreshSite()
+ }
+ }
  new ResizeObserver(refreshSite).observe(canvas)
  paint()
 }
@@ -665,13 +675,17 @@ function stage32(){
  return '<canvas id="live32" aria-label="Interactive building preview"></canvas><div id="float32"><span id="notice32">Preparing model…</span>'+qualityMenu()+'<button id="smaller32" aria-label="Zoom out">−</button><button id="bigger32" aria-label="Zoom in">+</button></div>'
 }
 async function master32(){
- $('office').insertAdjacentHTML('afterbegin','<section id="showcase32"><div class="site32">'+stage32()+'</div><div id="story32"><small>ICM &nbsp; / &nbsp; FEATURED DESIGN</small><h2>The Signature Residence</h2><p>Two bedrooms · Mandir · Garden terrace</p><div class="author32">Designed by Khushi Dave<small>Founder, Indian Civil Matrix</small></div><button id="walk32">Explore Residence ↗</button><button id="copy32">Edit a Copy</button><button id="blank32">Create New Project</button></div></section>')
+ $('office').insertAdjacentHTML('afterbegin','<section id="showcase32"><div class="site32">'+stage32()+'</div><div id="story32"><small>ICM &nbsp; / &nbsp; FEATURED DESIGN</small><h2>The Signature Residence</h2><p>G + 1 · Three bedrooms · Library · Mandir · Two balconies</p><div class="author32">Designed by Khushi Dave<small>Founder, Indian Civil Matrix</small></div><div id="floors34"><button data-f34="-1" aria-pressed="true">Exterior</button><button data-f34="-2">East elevation</button><button data-f34="0">Ground floor</button><button data-f34="1">First floor</button></div><button id="walk32">Explore Residence ↗</button><button id="copy32">Edit a Copy</button><button id="blank32">Create New Project</button></div></section>')
  $('blank32').onclick=$('free').onclick
  const {signature}=await import('./residence.mjs')
  const house=signature('master')
  $('walk32').onclick=async()=>{try{
  const {viewer}=await import('./model.mjs')
  viewer(house,(title,body)=>show('The Signature Residence · Designed by Khushi Dave','<div class="modelGrid">'+body+'<aside id="modelReview"><h3>Signature Residence</h3><p>Designed by Khushi Dave</p><p>Founder, Indian Civil Matrix</p><p>Read-only tour. Choose Walk for interiors or Cutaway for the plan.</p><button id="tourCopy">Edit a Copy</button></aside></div>',true))
+ const chosen=+document.querySelector('[data-f34][aria-pressed="true"]').dataset.f34
+ if(chosen>=0)$('fl').value=chosen
+ else $('camera').value=chosen===-2?'East elevation':'Isometric'
+ $('camera').dispatchEvent(new Event('change'))
  $('tourCopy').onclick=$('copy32').onclick
  }catch(e){message(e.message)}}
  $('copy32').onclick=async()=>{

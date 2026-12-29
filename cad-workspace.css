@@ -50,3 +50,49 @@ header,body.dark #tools,body.dark #panel{background:#141f29}header>a{font:550 18
 #split32{flex:1;border-left:1px solid #3b515a}
 @media(max-width:1080px){#views32{flex-direction:column;min-height:440px}#views32 #map{min-height:240px}#drawing{min-height:590px}#desk{height:auto}.workspace{min-height:650px}#split32{min-height:195px}}
 @media(max-width:760px){#showcase32{display:flex;flex-direction:column}#showcase32 .site32{height:clamp(265px,73vw,390px)}#story32{padding:18px;width:100%}#story32 h2{font-size:32px;margin:10px 0}.author32{margin:12px 0;padding:10px 0}#story32 p{margin:6px 0}#switch{display:flex;flex-wrap:nowrap}#switch button{font-size:12px}}
+
+/* Both Office and the editor can open a dark model dialog. */
+dialog.fullview,dialog.fullview :is(select,option,input,button){color-scheme:dark}
+dialog.fullview :is(button,select,input,option),.dark dialog.fullview :is(button,select,input,option){
+ color:#f6fbff;background:#203747;border-color:#617988;opacity:1
+}
+dialog.fullview :is(button,select):is(:hover,:focus-visible),.dark dialog.fullview button:hover{
+ color:#fff;background:#285767;border-color:#8ae5d9
+}
+dialog.fullview #close,.dark dialog.fullview #close,dialog.fullview #tourCopy,dialog.fullview #checkModel{background:#056961;color:#fff;border-color:#64ccbb}
+dialog.fullview button:disabled{color:#bcccd5;background:#182831;opacity:1}
+dialog.fullview>.spread:first-child{position:sticky;top:-14px;z-index:6;background:#141f29;padding:8px 0 10px;flex-wrap:nowrap;border-bottom:1px solid #40535f;margin-bottom:8px}
+dialog.fullview h2{font:600 17px/1.32 system-ui;color:#fff;min-width:0;overflow-wrap:anywhere}
+dialog.fullview #close{flex:none;max-width:44%;white-space:normal}
+dialog.fullview .row>*{min-width:0;max-width:100%;flex-shrink:0}
+dialog.fullview #modelUI select{padding:7px;font-size:13px}
+dialog.fullview #modelUI label{flex-wrap:wrap}
+dialog.fullview #modelUI :is(p,summary,label){color:#d9e7ee}
+dialog.fullview #modelReview{overflow-wrap:anywhere;min-width:0}
+.hero a.btn:not(.gold){background:#204956;border:1px solid #9dbbc4;color:#fff}
+.hero a.btn:not(.gold):hover{background:#086e67}
+#catalogue button strong,#catalogue button span{overflow-wrap:anywhere;line-height:1.4;white-space:normal}
+#catalogue button strong{color:#fff}
+#catalogue button span{color:#c9dbe6}
+#catalogue button{height:auto;overflow:visible}
+#tabs,#bar,#readout{flex-shrink:0}
+#tabs a,#actions31 button,#disciplines button,#levels31 button{flex:none}
+#tabs a{white-space:normal;overflow-wrap:anywhere;max-width:min(340px,80vw)}
+#surface svg text{paint-order:stroke fill;stroke:#0b1823;stroke-width:2.5px;stroke-linejoin:round;fill:#f4faff}
+#float32 select option{color:#fff;background:#13242d}
+#modelUI .draftRail button{flex-shrink:0}
+@media(max-width:760px){
+ #dock .dockTitle{display:block;font-size:11px;clear:both}
+ #dock #levels31{float:none;width:100%}
+ #findPart{width:100%;margin:0 0 6px}
+ #disciplines,header nav{flex-wrap:wrap;white-space:normal;max-width:100%}
+ #disciplines button{padding:7px 9px}
+ header nav>*{max-width:100%;white-space:normal}
+ #catalogue{align-items:stretch;padding-bottom:5px}
+ #catalogue button{flex-basis:110px}
+ dialog.fullview h2{font-size:15px}
+ dialog.fullview #close{font-size:12px}
+ dialog.fullview #modelUI .row{gap:6px}
+ #story32 h2{overflow-wrap:anywhere}
+}
+#story32 #floors34{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}#story32 #floors34 button{font:600 13px system-ui;padding:10px 2px;margin:0;min-width:0}#story32 #floors34 button[aria-pressed=true]{background:#f1d5a5;color:#182c35;border-color:#f1d5a5}

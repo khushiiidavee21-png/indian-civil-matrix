@@ -47,7 +47,13 @@ export function scene(d,o){
  for(let n=0;n<5;n++)if(clear(12.55+n*.56,5.8,.2))add(12.31+n*.56,5.57,-.039,.49,.46,.04,0xcfbd9e,'paving')
  }
  if(stage===20)for(let e of es.filter(e=>on(e.floor)&&rect(e)&&e.name==='Balcony'&&!e.height&&e.role==='Slab')){
- let {a,b,w,h}=bbox(e.p),z=(e.floor+1)*H
+ let {a,b,w,h}=bbox(e.p),z=Math.max(1,e.floor)*H
+ // Projecting sunshade and timber privacy screen tied to the deck.
+ if(e.floor===1&&d.training&&!o.cutaway){
+ add(a,b-.08,z+H-.14,w+.12,h+.16,.24,0xf4e6cd,'trim')
+ add(a,b-.08,z-.23,w+.12,h+.16,.09,0x463c35,'trim')
+ for(let i=0;i<5;i++)add(a+w-.08,b+h-.12-i*.14,z,.12,.066,H-.14,0xad673b,'trim')
+ }
  add(a,b,z-.14,w,h,.14,0xdecbaa,'slab')
  for(let y of [b,b+h-.04]){
  add(a,y,z+1,w,.04,.05,0x513b2f,'rail')
@@ -83,6 +89,11 @@ export function scene(d,o){
  for(let e of es.filter(e=>on(e.floor)&&!e.height&&e.role==='Furniture'&&rect(e)&&stage===20)){
  let {a,b,w,h}=bbox(e.p),z=e.floor*H,kind=e.name||d.entities[e.i].name
  const part=(x,y,l,r,t,v,col)=>add(a+x*w,b+y*h,z+l,w*r,h*t,v,col,'furniture')
+ if(kind==='Planter'){
+ part(0,0,0,1,1,.39,0x985f42)
+ for(let j=0;j<7;j++)part(w>h?j/7:0,h>w?j/7:0,.39,w>h?.14:1,h>w?.14:1,.23+j%3*.09,[0x698640,0x41623c,0x90a455][j%3])
+ continue
+ }
  if(kind==='Shrine'){
  part(0,0,0,1,1,.36,0xcda879);part(0,.85,.36,1,.15,1.36,0x763d25)
  for(let x of [.04,.9])part(x,.05,.36,.06,.08,1.25,0xa2753b)
