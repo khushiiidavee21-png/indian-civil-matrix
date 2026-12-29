@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mahi Nagar · Planning Office</title><link rel="icon" href="../mark.svg"><link rel="stylesheet" href="town.css">
+<header><a href="index.html"><img src="../mark.svg" alt=""> ICM <span>/ Simulation Studio</span></a><nav><a href="index.html#city">Missions</a><button id="brief">Brief</button><button id="settings">Settings</button><button id="full">Full screen</button></nav></header>
+<main><section class="drawing"><div class="bar"><strong>Mahi Nagar</strong><div id="layers"></div></div>
+<div id="plane"><canvas id="map" aria-label="Town survey. Use the arrow keys and Enter to select a plot." tabindex="0"></canvas>
+<div id="north"><b>↑</b>N</div><div id="legend"></div><div id="camera"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="rotate" aria-label="Rotate">↻</button><button id="plan">2D</button><button id="fit">Fit</button></div>
+<div id="readout"></div></div><div class="strip"><strong id="toolLabel"></strong><span id="hint"></span></div><div id="tools"></div></section>
+<aside><div class="line"><small id="mission"></small><small id="saved"></small></div><h1 id="title"></h1>
+<p id="task"></p><div id="budget"></div><div id="results"></div>
+<div style="padding-block:6px"><a href="cad/index.html" style="color:inherit">CAD office</a> · <span id="parcel">Inspect a plot to design</span> <button id="designCAD" hidden>Design in CAD</button></div><div id="note" role="status"></div>
+<div class="actions"><button id="undo">Undo</button><button id="redo">Redo</button><button id="restart">Restart</button><button id="pause">Pause</button></div>
+<button class="test" id="storm">Run monsoon test</button><button class="test" id="submit" hidden>Submit plan</button><a id="model" href="models.html#city" target="_blank">Field manual · assumptions & limits</a></aside></main>
+<dialog id="modal"></dialog><script type="module" src="town.mjs"></script></html>

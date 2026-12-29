@@ -1,0 +1,118 @@
+import {art,cover} from './art.mjs'
+const games=[
+ ['bridge','Bridge Builder','Build a truss across the gorge and move freight safely to the far bank.'],
+ ['quake','Earthquake Survival','Tune the frame and compare storey drift under the same shaking.'],
+ ['dam','Dam and Flood Control','Route a storm through the reservoir while supplying the valley.'],
+ ['works','Construction Tycoon','Bid for work, equip crews and deliver profitable projects.'],
+ ['city','City Planner','Mahi Nagar · Restore ambulance access, zone housing and test the plan against monsoon flooding.']]
+const $=id=>document.getElementById(id),app=$('app'),modal=$('modal')
+let db
+try{db=JSON.parse(localStorage.getItem('icm.arena.1'))}catch{}
+db ||= {slots:{},best:{},last:{},quality:'Medium'}
+const save=()=>{try{localStorage.setItem('icm.arena.1',JSON.stringify(db))}catch{$('storage').textContent='Local saves unavailable. Keep this tab open.'}}
+const tiers=['Beginner','Intermediate','Advanced','Expert'],button=(label,id,cls='')=>'<button id="'+id+'" class="'+cls+'">'+label+'</button>'
+let flush,ctx,frame,session=0,dirty=true
+function fx(f=400){
+ if(!db.sound)return
+ try{ctx ||=new AudioContext();ctx.resume();let o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*1.5,ctx.currentTime+.12);o.connect(v);v.connect(ctx.destination);v.gain.value=.045;v.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.19);o.start();o.stop(ctx.currentTime+.21)}catch{}
+}
+function sound(){$('sound').textContent=db.sound?'Sound on':'Sound off'}
+sound();$('sound').onclick=()=>{db.sound=!db.sound;sound();fx();save()}
+$('graphics').value=db.quality;$('graphics').onchange=e=>{db.quality=e.target.value;save();dirty=true}
+function dialog(title,text,choices){modal.replaceChildren();let h=document.createElement('h2'),p=document.createElement('p'),r=document.createElement('div');h.textContent=title;p.textContent=text;r.className='row';modal.append(h,p,r)
+ for(let [i,[label,fn]] of choices.entries()){let b=document.createElement('button');b.textContent=label;b.className=i?'':'primary';b.onclick=()=>{modal.close();fn?.()};r.append(b)}modal.showModal()}
+function progress(id){return Object.keys(db.best).filter(k=>k.startsWith(id+'-')).length}
+function home(){
+ let n=Object.keys(db.best).length
+ app.innerHTML='<div class="intro head"><div><div class="eyebrow">Indian Civil Matrix / Field simulations</div><h1>ICM Simulation Studio</h1><p>Calculate. Design. Simulate. Learn. · Created by Khushi Dave</p></div><div><h2>'+n+' / 100</h2><small>Challenges cleared</small></div></div><section class="cards">'+games.map(([id,name,d],i)=>'<article class="card"><canvas aria-label="'+name+' illustration"></canvas><div class="copy"><small>0'+(i+1)+' &nbsp; / &nbsp; '+progress(id)+' of 20 cleared</small><h2>'+name+'</h2><p>'+d+'</p><progress value="'+progress(id)+'" max="20"></progress><div class="row"><a class="btn primary" href="#'+id+'/'+(db.last[id]??1)+'">'+(db.last[id]!=null?'Continue':'Play')+'</a><a class="btn" href="#'+id+'">Levels</a></div></div></article>').join('')+'</section><div class="intro"><h2>Field honours</h2><div class="awards">'+games.map(([id],i)=>'<span class="badge '+(progress(id)>=5?'earned':'')+'">'+(progress(id)>=5?'★ ':'☆ ')+['Span specialist','Frame analyst','River keeper','Site lead','Town architect'][i]+' · '+Math.min(5,progress(id))+'/5</span>').join('')+'</div><p>Clear five challenges in a discipline to earn its badge. Scores and saves stay in this browser.</p></div>'
+ app.querySelectorAll('canvas').forEach(cover)
+ app.querySelector('.card:last-child .copy').insertAdjacentHTML('beforeend','<div class="row" style="margin-top:10px"><a class="btn" href="cad/index.html">CAD Career</a><a class="btn" href="cad/index.html?free=1">Free CAD</a></div>')
+}
+async function route(){
+ flush?.();flush=null;let seq=++session;cancelAnimationFrame(frame);modal.close();app.className='';window.onkeydown=null;document.onvisibilitychange=null;window.onpagehide=null;window.scrollTo(0,0)
+ let [id,num]=location.hash.slice(1).split('/'),game=games.find(g=>g[0]===id)
+ if(!game)return home()
+ let name=game[1]
+ app.innerHTML='<div class="loading"><img src="../mark.svg" width="60"><h2>Opening '+name+'…</h2></div>'
+ let g
+ try{g=await import('./'+id+'.mjs')}catch{app.innerHTML='<p>Game files unavailable. Check your connection and open this site over HTTPS.</p>';return}
+ if(seq!==session)return
+ let l=Number(num),key=id+'-'+l
+ if(!Number.isInteger(l)||l<0||l>20){
+ app.innerHTML='<div class="head"><h2>'+name+'</h2><div class="row"><a href="#">Studio</a><a class="btn primary" href="#'+id+'/0">Sandbox</a></div></div><p>All missions are open for practice. Clear each for a personal best.</p>'+tiers.map((t,i)=>'<h3 style="margin-top:22px">'+t+'</h3><div class="levels">'+Array.from({length:5},(_,j)=>{let a=i*5+j+1,k=id+'-'+a;return '<a class="btn" href="#'+id+'/'+a+'"><small>'+a+' · '+(db.best[k]?'★ '+db.best[k]:db.slots[k]?'Resume':'Play')+'</small><strong>'+g.goal(a)+'</strong></a>'}).join('')+'</div>').join('');if(id==='city')app.querySelector('.head').insertAdjacentHTML('afterend','<div class="row" style="margin-top:10px"><a class="btn" href="cad/index.html">CAD Career</a><a class="btn" href="cad/index.html?free=1">Free CAD</a></div>');return}
+ if(id==='city'){location.replace('town.html?mission='+l);return}
+ let s=db.slots[key]||g.init(l),history=[],paused=!!s.running,buffer=0,last=0,t=0,delay=0,ink,cursor=[480,250],down=null,tip=0
+ db.last[id]=l
+ app.innerHTML='<div class="head"><div><div class="row"><a href="#">Studio</a> / <a href="#'+id+'">Levels</a><small>'+(l?tiers[Math.floor((l-1)/5)]+' · '+l+'/20':'Sandbox')+'</small></div><h2>'+name+'</h2></div><div class="actions">'+['Guide','Undo','Pause','Restart','Reset','Full'].map(x=>button(x,x)).join('')+'</div></div><div class="stage"><div><div class="visual"><canvas id="world" tabindex="0" aria-label="'+name+' play field"></canvas><div class="stats" id="stats"></div></div><div class="note" role="status" id="note"></div></div><div class="panel"><small>Mission</small><h3>'+g.goal(l)+'</h3><div id="coach"></div><div id="controls"></div><div id="finish"></div><details><summary>Controls & model</summary><p>'+g.info+'</p><p>Use Tab and Enter for controls. P pauses, Z undoes, R restarts. Arrow keys and Enter select map points.</p><a href="models.html#'+id+'" target="_blank">Read model notes ↗</a></details><small id="best"></small></div></div>'
+ const canvas=$('world')
+ function persist(){db.slots[key]=s;save()}
+ function stats(){
+ $('stats').innerHTML=g.stats(s).map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')
+ $('note').textContent=paused?'Paused. Resume when ready.':s.msg||g.guide[0];$('note').className='note'+(s.end==='loss'?' fail':'')
+ }
+ let coaching=l===1&&!s.end
+ function coach(){for(let b of $('controls').querySelectorAll('.prompt'))b.classList.remove('prompt');
+ let target
+ if(coaching&&!s.end&&!paused){
+ if(id==='bridge')target=s.failure?['repair','Try again with a different load path.']:s.running?null:l===1&&s.edges.length===7?['hint','Find the missing top chord. Tap Hint, then join 6 to 7.']:s.edges.length<2*s.n-1?['hint','Tap Hint to find a missing bar, then join its ends.']:['test','Check the path across the top and test the car.']
+ if(id==='quake')target=s.running?null:s.brace||s.wall||s.iso?['run','Run the comparison and watch both roof traces.']:['brace','Add bracing to the right frame.']
+ if(id==='dam')target=s.k?['run','Watch the forecast and adapt the gate before the peak.']:s.gate?['one','Advance one interval and inspect generation.']:['change','Open the gates 5% to see planned discharge.',5]
+ if(id==='works')target=s.done?['finish','Bank your score or take another job.']:!s.accepted?['accept','Accept the house contract.']:s.event!=null?['resolve','Choose how to handle this event.']:s.work===s.size?['deliver','Inspect and deliver.']:!s.stock?['buy','Buy supplies for a shift.']:['work','Work a shift. Keep both ratings above 80.']
+ }
+ $('coach').textContent=target?target[1]:''
+ if(target)for(let b of $('controls').querySelectorAll('button'))if(b.dataset.a===target[0]&&(target[2]==null||+b.dataset.v===target[2]))b.classList.add('prompt')
+ }
+ function render(){
+ $('Pause').textContent=paused?'Resume':'Pause';$('Undo').disabled=!history.length||paused
+ $('controls').innerHTML=g.controls(s);$('controls').querySelectorAll('button,input,select').forEach(b=>{if(paused||s.end)b.disabled=true})
+ coach();$('finish').innerHTML=s.end?'<h3>'+(s.end==='win'?'Mission cleared · '+s.score:'Review the result')+'</h3><div class="tools">'+(s.end==='win'&&l&&l<20?'<a class="btn primary" href="#'+id+'/'+(l+1)+'">Next level</a>':'')+button('Try again','again')+'</div>':''
+ if($('again'))$('again').onclick=restart
+ $('best').textContent=l?'Best score · '+(db.best[key]||'—'):'Practice · unranked'
+ stats();persist()
+ }
+ function outcome(){if(!s.end)return false
+ s.running=false;if(s.end==='win'){s.score=Math.max(1,Math.round(s.score||100));if(l)db.best[key]=Math.max(db.best[key]||0,s.score);fx(840)}else fx(112)
+ render();return true}
+ function act(a,v){
+ if(paused||s.end)return
+ let pre=structuredClone(s);g.act(s,a,v);if(JSON.stringify(pre)===JSON.stringify(s))return
+ history.push(pre);if(history.length>45)history.shift();fx();if(!outcome()){let active=document.activeElement,focus=active.closest('#controls')&&active.matches(':focus-visible');render()
+ if(focus){let next=Array.from($('controls').querySelectorAll('[data-a]')).find(b=>b.dataset.a===active.dataset.a&&b.dataset.v===active.dataset.v);next?.focus({preventScroll:true})}}
+ }
+ $('controls').onclick=e=>{let b=e.target.closest('button');if(b)act(b.dataset.a,b.dataset.v)}
+ $('controls').onchange=e=>{let b=e.target;act(b.dataset.a,b.value)}
+ function restart(){history=[];paused=false;s=g.init(l);buffer=0;render()}
+ $('Restart').onclick=restart
+ $('Reset').onclick=()=>dialog('Reset this level?','Clear this mission’s saved state and personal best. Other levels stay unchanged.',[['Reset level',()=>{delete db.best[key];restart()}],['Cancel']])
+ $('Undo').onclick=()=>{if(history.length){s=history.pop();buffer=0;render()}}
+ $('Pause').onclick=()=>{paused=!paused;render()}
+ $('Full').onclick=async()=>{if(document.fullscreenElement)return document.exitFullscreen();if(app.classList.contains('full'))app.classList.remove('full');else try{await app.requestFullscreen()}catch{app.classList.add('full')}$('Full').textContent=app.classList.contains('full')?'Exit':'Full'}
+ document.onfullscreenchange=()=>{if($('Full'))$('Full').textContent=document.fullscreenElement?'Exit':'Full'}
+ function help(){dialog(name+' · '+(tip+1)+'/'+g.guide.length,g.guide[tip],[[tip===g.guide.length-1?'Play':'Next',()=>{if(++tip<g.guide.length)help()}],['Try it now']])}
+ $('Guide').onclick=()=>{coaching=true;render();tip=0;help()}
+ function at(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*960/r.width,(e.clientY-r.top)*500/r.height]}
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);cursor=down=at(e)}
+ canvas.onpointermove=e=>{if(down)cursor=at(e)}
+ canvas.onpointerup=e=>{if(down){cursor=at(e);act('point',[down,cursor]);down=null}}
+ canvas.onpointercancel=()=>down=null
+ window.onkeydown=e=>{if(modal.open||/SELECT|INPUT/.test(e.target.tagName))return
+ let key={p:'Pause',z:'Undo',r:'Restart'}[e.key.toLowerCase()];if(key){$(key).click();return}
+ if(e.target===canvas){if(e.key.startsWith('Arrow')){e.preventDefault();let i=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);cursor[i>>1]=Math.min(i<2?955:495,Math.max(5,cursor[i>>1]+(i%2?20:-20)))}
+ if(e.key==='Enter')act('point',[cursor,cursor])}}
+ document.onvisibilitychange=()=>{if(document.hidden){paused=!!s.running;render()}}
+ flush=persist;window.onpagehide=persist
+ function loop(now){
+ if(seq!==session)return
+ let dt=last?Math.min(.45,(now-last)/1000):1/30,fps={Low:20,Medium:30,High:60}[db.quality]
+ if(dt<.99/fps){frame=requestAnimationFrame(loop);return}last=now
+ if(dirty||!ink){ink=art(canvas,db.quality);dirty=false}
+ if(!paused&&!modal.open){t+=dt;if(s.running){buffer+=dt;delay+=dt
+ while(buffer>=g.step&&s.running){buffer-=g.step;g.tick(s);if(outcome())break;if(!s.running||s.failure&&s.age===0)render();else if(g.live){stats();coach()}}
+ if(delay>.2){stats();delay=0;if(Math.floor(t*5)%5===0)persist()}}}
+ g.draw(ink,s,t,down,cursor)
+ if(document.activeElement===canvas&&canvas.matches(':focus-visible'))ink.dot(...cursor,6,'#fbb640')
+ if(paused){ink.rect(0,0,960,500,'#183239a6');ink.txt('Paused',480,258,44,'white','center')}
+ frame=requestAnimationFrame(loop)}
+ render();frame=requestAnimationFrame(loop)
+}
+window.onhashchange=route;route()
