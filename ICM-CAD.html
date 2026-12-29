@@ -32,6 +32,25 @@ header,body.dark #tools,body.dark #panel{background:#141f29}header>a{font:550 18
 #props{order:-1;border-bottom:1px solid #3e5565;padding-bottom:10px}
 @media(min-width:761px){.workspace{grid-template-columns:clamp(210px,19vw,280px) minmax(0,1fr) clamp(225px,21vw,340px)}#desk{min-height:625px}#panel{padding:12px}}
 @media(max-width:760px){#dock{padding:5px 8px}#catalogue{display:flex;overflow:auto}#catalogue button{min-width:98px;flex:0 0 98px}#catalogue canvas{height:54px;object-fit:contain}#hint31,.dockTitle{display:none}#levels31{float:left;width:52%}#findPart{width:46%;margin:0 0 4px 2%}#actions31 button,#disciplines button{padding:7px 10px}}
+#showcase32{display:grid;grid-template-columns:minmax(0,1fr) 332px;color:#f4f5ef;background:#13252e;border-radius:16px;overflow:hidden;margin-bottom:28px;box-shadow:0 8px 26px #11212e24}
+.site32{position:relative;min-width:0;overflow:hidden;background:#22313c}
+#live32{width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}
+#float32{position:absolute;bottom:9px;left:8px;right:8px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;pointer-events:none}
+#float32>*{background:#10202de6;color:#e4e9e7;border:1px solid #99b2bc44;border-radius:6px;padding:6px 8px;font:12px system-ui;pointer-events:auto}
+#notice32{margin-right:auto;max-width:100%}
+#story32{padding:34px 25px;align-self:center}
+#story32 small{font:600 11px system-ui;letter-spacing:.11em;color:#e9c68e;display:block}
+#story32 h2{font:400 41px/1.08 Georgia,serif;margin:20px 0 12px}
+#story32 p{color:#b9ccce;font-size:14px}
+.author32{font-size:17px;margin:23px 0;padding:15px 0;border-block:1px solid #36515b}
+#story32 .author32 small{margin-top:5px;color:#afc4c7;letter-spacing:.04em}
+#story32 button,#tourCopy{width:100%;background:transparent;color:#effaf7;border:1px solid #516774;margin:4px 0;padding:11px}
+#story32 #walk32,#story32 button:hover,#tourCopy{background:#087f76;border-color:#32ad9e}
+#views32{display:flex;flex:1;min-height:235px;min-width:0}
+#views32 #map{min-width:0;flex:1.16}
+#split32{flex:1;border-left:1px solid #3b515a}
+@media(max-width:1080px){#views32{flex-direction:column;min-height:440px}#views32 #map{min-height:240px}#drawing{min-height:590px}#desk{height:auto}.workspace{min-height:650px}#split32{min-height:195px}}
+@media(max-width:760px){#showcase32{display:flex;flex-direction:column}#showcase32 .site32{height:clamp(265px,73vw,390px)}#story32{padding:18px;width:100%}#story32 h2{font-size:32px;margin:10px 0}.author32{margin:12px 0;padding:10px 0}#story32 p{margin:6px 0}#switch{display:flex;flex-wrap:nowrap}#switch button{font-size:12px}}
 </style>
 <header><a href="#office"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MiA1MiI+PHJlY3Qgd2lkdGg9IjUyIiBoZWlnaHQ9IjUyIiByeD0iMTIiIGZpbGw9IiM2ODFkMzYiLz48Y2lyY2xlIGN4PSIzNSIgY3k9IjE1IiByPSI3IiBmaWxsPSIjZWZiNmE4Ii8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmNGRmIiBzdHJva2Utd2lkdGg9IjIuMSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTUgMzNoNDJNMTYgNDJWMTBoM3YzMk0zNSA0MlYyNWgzdjE3TTYgMzJsMTAtMThtMyAwIDE2IDE4TTE5IDIybDggMTBNOCAzN2gzNiIvPjwvZz48L3N2Zz4=" width="32" alt="">ICM <b>/</b> CAD Design Studio</a><div class="row" id="switch" hidden><button class="active" id="plan">2D Plan</button><button id="model">3D Site</button></div><nav><a href="#office">Office</a><button id="samples">Samples</button><button id="how">How to Use</button><button id="free">New drawing</button><button id="open">Open</button><button id="full">Full screen</button></nav></header>
 <main id="office"></main>
@@ -859,7 +878,32 @@ function residence(code){
 }
 
 
-return {residence}
+// An independent master instance is built for each visit. No user drawings are read here.
+function signature(code){
+ const d=residence(code)
+ d.name='The Signature Residence'
+ d.site=box([0,0],[15.24,11.8])
+ function item(role,x,y,w,h,name){
+ let e=create('rectangle',[[x,y],[x+w,y+h]],{role});e.name=name;d.entities.push(e);return e
+ }
+ function door(x,y,w){d.entities.push(create('line',[[x,y],[x+w,y]],{role:'Door',layer:'Openings'}))}
+ item('Room',4.8,8.6,1.8,2.25,'Mandir')
+ door(5.25,8.6,.9)
+ item('Furniture',5.04,10.22,1.32,.45,'Shrine')
+ item('Stair',6.6,8.6,5.5,1.5,'Terrace stair').steps=18
+ door(6.85,8.6,1)
+ item('Slab',12.1,8.6,2.6,1.5,'Balcony')
+ item('Furniture',12.7,1,1.92,4.35,'Car')
+ item('Furniture',1.1,.86,1.75,.52,'Wardrobe')
+ item('Furniture',1.1,4.9,1.75,.52,'Wardrobe')
+ item('Furniture',8.95,7.15,.72,.63,'Island')
+ // Keep the stair, shrine and exterior circulation free of glazing at floor level.
+ d.entities=d.entities.filter(e=>!(e.role==='Window'&&e.p[0][1]===8.6&&e.p[0][0]>4.8))
+ d.entities.push(create('line',[[5.2,10.85],[6.2,10.85]],{layer:'Openings',role:'Window'}))
+ return d
+}
+
+return {residence,signature}
 })();
 icm.bim=(()=>{
 const {bbox,rect,create,need,add,unit,mul,dist,polygonArea}=icm.geometry
@@ -987,6 +1031,7 @@ function unpack(data,key){
  const point=p=>Array.isArray(p)&&p.length===2&&p.every(number)
  const level=n=>Number.isInteger(n)&&n>=0&&n<=5
  const color=s=>/^#[a-f0-9]{6}$/i.test(s)
+ if(m.author)x.author=String(m.author).slice(0,70)
  if(number(m.road)&&m.road>0)x.road=m.road
  if(m.training===true)x.training=true
  if(m.site){need(m.site.length>=3&&m.site.length<=100&&m.site.every(point),'Invalid site.');x.site=m.site}
@@ -1022,8 +1067,8 @@ function unpack(data,key){
  return x
 }
 function pack(d){
- let {name,site,road,training,units,floor,layer,layers,hidden,rates,rules,screenRate,spec,entities}=d
- return JSON.stringify({format:'ICM30',model:{name,site,road,training,units,floor,layer,layers,hidden,rates,rules,screenRate,spec,entities}})
+ let {name,author,site,road,training,units,floor,layer,layers,hidden,rates,rules,screenRate,spec,entities}=d
+ return JSON.stringify({format:'ICM30',model:{name,author,site,road,training,units,floor,layer,layers,hidden,rates,rules,screenRate,spec,entities}})
 }
 
 return {example,pack,unpack}
@@ -1032,6 +1077,7 @@ icm.guide=(()=>{
 const {help,aliases,commands}=icm.commands
 const {esc}=icm.draw
 const topics=[
+ ['Signature Residence and Live 3D','Explore Residence opens a read-only tour by Khushi Dave. Edit a Copy creates an independent drawing. Choose Designer to add your name to exported sheets. Live 3D refreshes after each supported edit. Drag the preview to orbit. Low is the Lite setting. Select 2D Plan to turn off the preview. Use 3D Site for walkthrough and section controls.'],
  ['Ribbon and placement','Open Furniture, Architecture, Structure or MEP. Search the left catalogue. Drag a card onto the drawing or click it and then pick a point. Door and window cards snap to the nearest valid wall. Use Components for custom widths. Change floors with F0–F5. Select 3D Site to inspect the model.'],
  ['Polygon','Type POLYGON 6 4,4 2 for a closed regular hexagon at 4,4 with radius 2. Use 3–128 sides and positive radius. Coordinates follow the current units.'],
  ['Start or restore','Office → New drawing → choose a template. Use Samples for an editable copy. Open lists drawings in this browser. Save before leaving and a JSON backup for transfer. Import JSON creates a separate free drawing, without career credit, revisions or tracing files. Clearing browser storage deletes local work.'],
@@ -1067,6 +1113,12 @@ const {extract}=icm.review
 const {bbox,rect,need,inside,units}=icm.geometry
 const {phases}=icm.office
 // Box list in metres, independent of camera. Vertical dimensions are preview inputs.
+function qualityLevel(){
+ let setting='Auto'
+ try{setting=localStorage.getItem('icm.quality32')||'Auto'}catch{}
+ if(['Low','Medium','High'].includes(setting))return setting
+ return (typeof innerWidth!=='undefined'&&innerWidth<900)||(globalThis.navigator?.deviceMemory||8)<=4||(globalThis.navigator?.hardwareConcurrency||8)<=4?'Low':'Medium'
+}
 function scene(d,o){
  let {walls,rooms,es,faults}=extract(d),{H,T,D,S,W,stage,roof,open,floor}=o
  need(walls.length||es.some(e=>e.height&&rect(e)),'Assign a room use to a rectangle or draw Wall lines first.')
@@ -1100,6 +1152,16 @@ function scene(d,o){
  plant(12.91,6.15,.38,.54)
  for(let n=0;n<5;n++)if(clear(12.55+n*.56,5.8,.2))add(12.31+n*.56,5.57,-.039,.49,.46,.04,0xcfbd9e,'paving')
  }
+ if(stage===20)for(let e of es.filter(e=>on(e.floor)&&rect(e)&&e.name==='Balcony'&&!e.height&&e.role==='Slab')){
+ let {a,b,w,h}=bbox(e.p),z=(e.floor+1)*H
+ add(a,b,z-.14,w,h,.14,0xdecbaa,'slab')
+ for(let y of [b,b+h-.04]){
+ add(a,y,z+1,w,.04,.05,0x513b2f,'rail')
+ for(let i=0;i<=10;i++)add(a+i*(w-.04)/10,y,z,.04,.04,1,0x494344,'rail')
+ }
+ add(a+w-.04,b,z+1,.04,h,.05,0x513b2f,'rail')
+ for(let i=0;i<=7;i++)add(a+w-.04,b+i*(h-.04)/7,z,.04,.04,1,0x494344,'rail')
+ }
  if(stage>=19)for(let e of es.filter(e=>on(e.floor)&&e.role==='Parking'&&rect(e))){let {a,b,w,h}=bbox(e.p);add(a,b,-.04,w,h,.04,0xbfbdb4,'paving')}
  for(let e of es.filter(e=>e.height&&rect(e)&&on(e.floor)&&stage===20&&!d.hidden?.includes(e.layer)))furniture(e,H,add)
  if(stage>=7&&d.rates?.height>0)for(let e of es.filter(e=>on(e.floor)&&!e.height&&e.role==='Column'&&rect(e))){
@@ -1126,6 +1188,27 @@ function scene(d,o){
  }
  for(let e of es.filter(e=>on(e.floor)&&!e.height&&e.role==='Furniture'&&rect(e)&&stage===20)){
  let {a,b,w,h}=bbox(e.p),z=e.floor*H,kind=e.name||d.entities[e.i].name
+ const part=(x,y,l,r,t,v,col)=>add(a+x*w,b+y*h,z+l,w*r,h*t,v,col,'furniture')
+ if(kind==='Shrine'){
+ part(0,0,0,1,1,.36,0xcda879);part(0,.85,.36,1,.15,1.36,0x763d25)
+ for(let x of [.04,.9])part(x,.05,.36,.06,.08,1.25,0xa2753b)
+ part(0,0,1.61,1,1,.12,0xe3ad55)
+ for(let i=0;i<5;i++)part(.1+i*.07,.1+i*.06,1.73+i*.09,.8-i*.14,.8-i*.12,.09,0xc78446)
+ for(let x of [.21,.73])part(x,.3,.36,.06,.15,.25,0xffc546)
+ continue
+ }
+ if(kind==='Car'){
+ part(.02,.02,.23,.96,.96,.58,0xeeeae2);part(.09,.23,.81,.82,.59,.44,0x273944);part(.13,.32,1.25,.74,.41,.07,0xf2f0e9)
+ for(let x of [.03,.94])for(let y of [.16,.71])part(x-.03,y,0,.06,.14,.48,0x252728)
+ for(let x of [.08,.74]){part(x,0,.53,.18,.03,.13,0xffefad);part(x,.98,.51,.18,.02,.15,0x9f262f)}
+ continue
+ }
+ if(kind==='Wardrobe'||kind==='Island'){
+ let top=kind==='Island'?.87:2.15
+ part(0,0,0,1,1,top,0x875138);part(0,0,top,1,1,.04,0xd7ba93)
+ for(let x of [.02,.51]){part(x,.97,.04,.47,.04,top-.09,0xae7652);part(x+.19,1,.55*top,.12,.04,.045,0xd5bd79)}
+ continue
+ }
  if(kind==='Chair'){
  add(a,b,z+.42,w,h,.085,0x916642,'wood')
  add(a,b+h-.065,z+.48,w,.055,.46,0x895a32,'wood')
@@ -1242,16 +1325,16 @@ function viewer(d,show,commit){
  }
  let idle,paintId,walkX=0,walkY=0
  function requestPaint(){if(!paintId)paintId=requestAnimationFrame(()=>{paintId=0;paint(true)})}
- $('quality').value=innerWidth<640?'Low':'Medium'
+ $('quality').value=qualityLevel()
  let edits=rooms.filter(r=>rect(d.entities[r.i]))
- if(edits.length){
+ if(commit&&edits.length){
  $('screen').insertAdjacentHTML('beforebegin','<div class="row"><label>Room<select id="space">'+edits.map(r=>'<option value="'+r.i+'">'+r.role+' #'+(r.i+1)+'</option>').join('')+'</select></label><label>Wall<select id="side"><option>East</option><option>North</option><option>West</option><option>South</option></select></label><label>Outward Δ ('+d.units+')<input id="delta" type="number" step="any" style="width:80px"></label><button id="shift">Move wall</button></div>')
  if(d.training&&edits.some(e=>e.role==='Kitchen'))$('space').value=edits.find(e=>e.role==='Kitchen').i
  $('shift').onclick=()=>{try{commit(shiftWall(d,+$('space').value,$('side').selectedIndex,Number($('delta').value)*units[d.units]))}catch(e){$('sceneStatus').textContent=e.message}}
  $('space').onchange=()=>{let room=d.entities[+$('space').value];center=bbox(room.p).o;if(walk)$('fl').value=room.floor;update(walk)}
  }
  const options=d.entities.flatMap((e,i)=>['Furniture','Parking','Door','Window','Wall','Column','Stair','Fixture','Beam','Footing','Slab'].includes(e.role)&&['polyline','line'].includes(e.k)?['<option value="'+i+'">'+e.role+' #'+(i+1)+' · F'+e.floor+'</option>']:[])
- if(options.length){
+ if(commit&&options.length){
  canvas.insertAdjacentHTML('afterend','<details><summary>Move a component · '+d.units+'</summary><div class="row"><select id="part">'+options.join('')+'</select><label>ΔX <input type="number" step="any" value="0" id="shiftX"></label><label>ΔY <input type="number" step="any" value="0" id="shiftY"></label><button id="placePart">Move in plan and model</button><span id="partIssue"></span></div></details>')
  $('placePart').onclick=()=>{try{
  let xy=['shiftX','shiftY'].map(k=>$(k).valueAsNumber*units[d.units])
@@ -1412,7 +1495,7 @@ function movePart(d,i,x,y){
  return entities
 }
 
-return {render,scene,viewer}
+return {qualityLevel,render,scene,viewer}
 })();
 icm.io=(()=>{
 const {units,create,flat,polar,add,angle,sub,need,num}=icm.geometry
@@ -1503,7 +1586,7 @@ const {clone,angle,polar,mul,add,sub,len,dist,distance,flat,units,fmt,num,need,b
 const {groups,commands,execute,numeric,aliases,help}=icm.commands
 const {chart,frame,esc}=icm.draw
 const {list,load,put,uid,download}=icm.store
-const $=k=>document.getElementById(k),dlg=$('dialog'),map=$('map'),params=new URLSearchParams(location.hash.slice(1) || 'doc=free-lake-road&view=3d')
+const $=k=>document.getElementById(k),dlg=$('dialog'),map=$('map'),params=new URLSearchParams(location.hash.slice(1))
 let code=params.get('doc')||'',d,j,docs=[],persist=true,undo=[],redo=[],picked=[],pending=[],command='',pan,hover,origin=[0,0],scale=30,issues=[],ghost=[],toolRole='Outline',busy=false,grid=.1,snap=true,osnap=true,ortho=false,tracking=false,multi=false,history=[],hist=0,lastSave=0,ref=null
 const link=k=>'#doc='+encodeURIComponent(k),opt=(s,v)=>s.map(x=>'<option '+(String(x)===String(v)?'selected':'')+'>'+esc(x)+'</option>').join('')
 const tip=(s,err=false)=>{$('prompt').textContent=s;$('prompt').className=err?'error':''}
@@ -1538,7 +1621,7 @@ async function start(){
  try{docs=await list()}catch{persist=false}
  docs.sort((a,b)=>b.changed-a.changed)
  if(params.has('free')&&!code){code=uid();window.history.replaceState(null,'',link(code))}
- if(!code){office();return}
+ if(!code){office();master32().catch(e=>message(e.message));return}
  if(!/^job-([1-9]|1\d|20)$|^free-[\w-]+$|^town-\d+-\d+$/.test(code))return message('Invalid drawing address.')
  let stored=docs.find(x=>x.code===code)
  if(!stored&&code==='free-lake-road')stored=icm.residence.residence(code)
@@ -1558,7 +1641,7 @@ async function start(){
  $('tools').innerHTML=Object.entries(groups).map(([k,v])=>'<small>'+k+'</small>'+v.split(' ').map(t=>'<button data-tool="'+t+'">'+t.toUpperCase()+'</button>').join('')).join('')
  $('tools').insertAdjacentHTML('afterbegin','<button data-tool="select">↖ Select</button><button data-use="Wall">▥ Wall</button><button data-use="Door">◰ Door</button><button data-use="Window">▤ Window</button>')
  $('tools').onclick=e=>{let {tool,use}=e.target.dataset;if(use){toolRole=use;begin('line')}else if(tool)begin(tool)}
- ribbon()
+ ribbon();split32()
  $('submit').textContent=j?'Submit review':d.town?'Return to town':'Check drawing'
  if(d.ref)await loadRef();if(d.status!=='Draft')issues=d.rev.at(-1)?.issues||[]
  reset();fit();save();new ResizeObserver(()=>{if(!pan)draw()}).observe(map)
@@ -1592,8 +1675,8 @@ function office(){
  $('portfolio').onclick=()=>download('ICM-portfolio.json',JSON.stringify(completed,null,2),'application/json')
 }
 function templates(){
- show('Start a drawing','<p>Free CAD · no deadline or automatic approval.</p><label>Title <input id="name" value="'+esc(d.name)+'"></label><label>Sheet model<select id="template">'+opt(['Blank','Residential site · 15 × 10 m','Survey parcel · 50 × 50 m','A3 border · 420 × 297 mm'])+'</select></label><button class="gold" id="startFree">Create drawing</button>')
- $('startFree').onclick=()=>{d.name=$('name').value||d.name;let i=$('template').selectedIndex;if(i)d.site=box([0,0],[[0,0],[15,10],[50,50],[.420,.297]][i]);if(i===3){d.units='mm';grid=.005}
+ show('Start a drawing','<label>Designed by<input maxlength="70" id="creditName"></label><p>Free CAD · no deadline or automatic approval.</p><label>Title <input id="name" value="'+esc(d.name)+'"></label><label>Sheet model<select id="template">'+opt(['Blank','Residential site · 15 × 10 m','Survey parcel · 50 × 50 m','A3 border · 420 × 297 mm'])+'</select></label><button class="gold" id="startFree">Create drawing</button>')
+ $('startFree').onclick=()=>{d.author=$('creditName').value.trim();d.name=$('name').value||d.name;let i=$('template').selectedIndex;if(i)d.site=box([0,0],[[0,0],[15,10],[50,50],[.420,.297]][i]);if(i===3){d.units='mm';grid=.005}
  $('tabs').firstElementChild.textContent=d.name;dlg.close();reset();fit();save()}
 }
 function brief(){
@@ -1612,6 +1695,7 @@ function brief(){
  if(d.started)$('mode').disabled=true
 }
 function reset(){
+ refreshSite()
  dockChoice=null
  for(let b of document.querySelectorAll('[data-part].active'))b.classList.remove('active')
  if($('levels31'))Array.from($('levels31').children).forEach((b,i)=>b.classList.toggle('active',i===d.floor))
@@ -1967,7 +2051,7 @@ $('file').onchange=async()=>{
  }catch(e){message(e.message)}
 }
 $('export').onclick=()=>{
- show('Plot drawing','<label>Title<input id="sheetTitle" maxlength="60" value="'+esc(d.name)+'"></label><label>Paper<select id="paper">'+opt(['A3','A4'])+'</select></label><label>Scale<select id="ratio">'+opt(['Fit',10,20,25,50,75,100,125,200,500,1000])+'</select></label><p>Landscape · current floor · no reference image. Print at actual size. DXF uses metres and exports dimensions as lines. JSON saves all floors as editable geometry, flattening blocks. It opens as a new free drawing.</p><div class="row">'+['PDF','PNG','SVG','DXF','JSON'].map(k=>'<button data-out="'+k+'">'+k+'</button>').join('')+'</div><p id="ioMsg"></p>')
+ show('Plot drawing','<label>Title<input id="sheetTitle" maxlength="60" value="'+esc(d.name+(d.author?' · '+d.author:''))+'"></label><label>Paper<select id="paper">'+opt(['A3','A4'])+'</select></label><label>Scale<select id="ratio">'+opt(['Fit',10,20,25,50,75,100,125,200,500,1000])+'</select></label><p>Landscape · current floor · no reference image. Print at actual size. DXF uses metres and exports dimensions as lines. JSON saves all floors as editable geometry, flattening blocks. It opens as a new free drawing.</p><div class="row">'+['PDF','PNG','SVG','DXF','JSON'].map(k=>'<button data-out="'+k+'">'+k+'</button>').join('')+'</div><p id="ioMsg"></p>')
  for(let b of dlg.querySelectorAll('[data-out]'))b.onclick=async()=>{
  try{
  let io=icm.io,k=b.dataset.out,name=d.code+'.'+k.toLowerCase()
@@ -1983,7 +2067,7 @@ $('export').onclick=()=>{
 function project(){
  let el=$('clientCard')
  if(!j){let spaces=records(d).filter(isRoom)
- el.innerHTML='<small>'+esc(d.name)+'</small>'+(d.training?'<h3>Lake Road residence</h3><p>30 × 50 ft · Furnished study</p><p>Try the kitchen east wall. Enter 0.3 m and press Move wall. Compare the room areas, then undo in 2D.</p>':'')+spaces.map(e=>'<div class="spread"><span>'+esc(e.role)+'</span><b>'+area(e).toFixed(2)+' m²</b></div>').join('')+'<p>Room area · '+spaces.reduce((a,e)=>a+area(e),0).toFixed(2)+' m²</p>'+(d.mode==='Exam'?'':inspection(d));return}
+ el.innerHTML='<small>'+esc(d.name)+'</small>'+(d.training&&d.site?.[1]?.[0]===15.24&&d.site?.[2]?.[1]===9.144?'<h3>Lake Road residence</h3><p>30 × 50 ft · Furnished study</p><p>Try the kitchen east wall. Enter 0.3 m and press Move wall. Compare the room areas, then undo in 2D.</p>':'')+spaces.map(e=>'<div class="spread"><span>'+esc(e.role)+'</span><b>'+area(e).toFixed(2)+' m²</b></div>').join('')+'<p>Room area · '+spaces.reduce((a,e)=>a+area(e),0).toFixed(2)+' m²</p>'+(d.mode==='Exam'?'':inspection(d));return}
  let spaces=records(d),gross=spaces.filter(isRoom).reduce((v,e)=>v+area(e),0),estimate=Math.max(gross*(d.screenRate||18000),quantities(d).subtotal)/1e5
  let msg=d.request?d.generated?'Please increase the '+d.request.role.toLowerCase()+' to '+fmt(d.request.target)+' m².':'Can we enlarge the kitchen without shrinking the bedrooms?':j.story
  let items=Object.entries(j.req).map(([role,[n,a,b]])=>{
@@ -2109,6 +2193,92 @@ function ribbon(){
  map.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'}
  map.ondrop=e=>{e.preventDefault();let k=e.dataTransfer.getData('text/plain');if(Object.hasOwn(parts,k)){pickPart(k);putPart(at(e))}}
  activate('Furniture')
+}
+
+let refreshSite=()=>{}
+function qualityMenu(){
+ let mode='Auto'
+ try{mode=localStorage.getItem('icm.quality32')||mode}catch{}
+ return '<select aria-label="Graphics quality" id="resolution32">'+opt(['Auto','Low','Medium','High'],mode)+'</select>'
+}
+async function mini(model,home){
+ const canvas=$('live32'),msg=$('notice32'),res=$('resolution32')
+ let ctx=canvas.getContext('2d')
+ if(!ctx){msg.textContent='Preview unavailable. Use 2D Plan.';return}
+ const {scene,render,qualityLevel}=icm.model
+ const {sunMap}=icm.light
+ let angle=1.9,zoom=1,drag=null,timer,raf,dirty=true,items,midpoint,size
+ function paint(fast=false){
+ if(!home&&$('split32').hidden)return
+ let level=res.value==='Auto'?qualityLevel():res.value
+ try{
+ const v=model.rates||{},H=v.height||3
+ if(dirty){
+ const floor=home?0:model.floor
+ items=scene(model,{stage:20,floor,H,T:v.thick||.15,W:v.window||1.2,S:v.sill??.9,D:v.door||2.1,cutaway:true,detail:level!=='Low'})
+ const pts=records(model).filter(e=>e.floor===floor&&['Wall','Room','Bedroom','Accessible bedroom','Kitchen','Dining','Stair','Living','Parking','Toilet','Hall','Shop','Office','Classroom','Tank','Furniture','Slab','Column','Beam','Fixture','Footing'].includes(e.role)).flatMap(e=>e.p)
+ need(pts.length,'Draw a room on this floor first.')
+ let b=bbox(pts);midpoint=b.o;size=Math.max(b.w,b.h,3);dirty=false
+ }
+ let ratio=Math.max(.62,Math.min(2,canvas.clientWidth/Math.max(1,canvas.clientHeight)))
+ let width=fast?220:Math.min(canvas.clientWidth*(devicePixelRatio||1),({Low:home?510:340,Medium:home?860:520,High:home?1180:740})[level])
+ canvas.width=Math.max(1,width);canvas.height=Math.max(1,Math.round(width/ratio))
+ let pitch=-1.04,r=size*6,detail=!fast&&level!=='Low'&&(home||level==='High')
+ render(ctx,items,{yaw:angle,pitch,eye:[midpoint[0]-r*Math.cos(angle)*Math.cos(pitch),midpoint[1]-r*Math.sin(angle)*Math.cos(pitch),model.floor*H+1-r*Math.sin(pitch)],ortho:true,size:size*1.24/zoom,cut:-Infinity,H,detail,light:detail?sunMap(items,512):null})
+ msg.textContent=(home?'Drag to orbit':'Live · F'+model.floor)+'  /  '+(level==='Low'?'Lite':level)
+ }catch(err){ctx.clearRect(0,0,canvas.width,canvas.height);msg.textContent=model.entities.length?err.message:'Choose Architecture → Room, then pick two corners.'}
+ }
+ function queue(){clearTimeout(timer);if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint(true)});timer=setTimeout(()=>paint(),180)}
+ refreshSite=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(()=>paint(),90)}
+ canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointermove=e=>{if(drag==null)return;angle+=(e.clientX-drag)*.012;drag=e.clientX;queue()}
+ canvas.onlostpointercapture=()=>{drag=null}
+ $('bigger32').onclick=()=>{zoom=Math.min(4,zoom*1.18);queue()}
+ $('smaller32').onclick=()=>{zoom=Math.max(.4,zoom/1.18);queue()}
+ res.onchange=()=>{try{localStorage.setItem('icm.quality32',res.value)}catch{}refreshSite()}
+ new ResizeObserver(refreshSite).observe(canvas)
+ paint()
+}
+function stage32(){
+ return '<canvas id="live32" aria-label="Interactive building preview"></canvas><div id="float32"><span id="notice32">Preparing model…</span>'+qualityMenu()+'<button id="smaller32" aria-label="Zoom out">−</button><button id="bigger32" aria-label="Zoom in">+</button></div>'
+}
+async function master32(){
+ $('office').insertAdjacentHTML('afterbegin','<section id="showcase32"><div class="site32">'+stage32()+'</div><div id="story32"><small>ICM &nbsp; / &nbsp; FEATURED DESIGN</small><h2>The Signature Residence</h2><p>Two bedrooms · Mandir · Garden terrace</p><div class="author32">Designed by Khushi Dave<small>Founder, Indian Civil Matrix</small></div><button id="walk32">Explore Residence ↗</button><button id="copy32">Edit a Copy</button><button id="blank32">Create New Project</button></div></section>')
+ $('blank32').onclick=$('free').onclick
+ const {signature}=icm.residence
+ const house=signature('master')
+ $('walk32').onclick=async()=>{try{
+ const {viewer}=icm.model
+ viewer(house,(title,body)=>show('The Signature Residence · Designed by Khushi Dave','<div class="modelGrid">'+body+'<aside id="modelReview"><h3>Signature Residence</h3><p>Designed by Khushi Dave</p><p>Founder, Indian Civil Matrix</p><p>Read-only tour. Choose Walk for interiors or Cutaway for the plan.</p><button id="tourCopy">Edit a Copy</button></aside></div>',true))
+ $('tourCopy').onclick=$('copy32').onclick
+ }catch(e){message(e.message)}}
+ $('copy32').onclick=async()=>{
+ let key=uid(),copy=signature(key);copy.name='Residence study · '+(docs.length+1)
+ try{await put(copy);location.href=link(key)}catch{message('Local storage is unavailable. Enable browser storage to save a copy.')}
+ }
+ await mini(house,true)
+}
+function split32(){
+ $('switch').insertAdjacentHTML('beforeend','<button id="dual32">Live 3D</button>')
+ $('bar').insertAdjacentHTML('afterbegin','<button id="by32">Designer</button>')
+ $('by32').onclick=()=>{
+ show('Drawing credit','<label>Designer name<input maxlength="70" id="author32" value="'+esc(d.author||'')+'"></label><p>Appears in your drawing title on export.</p><button id="credit32">Save credit</button>')
+ $('credit32').onclick=()=>{d.author=$('author32').value.trim();save();dlg.close()}
+ }
+ let views=document.createElement('div');views.id='views32'
+ map.before(views);views.append(map)
+ views.insertAdjacentHTML('beforeend','<div id="split32" class="site32" hidden>'+stage32()+'</div>')
+ let loaded=false
+ function toggle(on){
+ $('split32').hidden=!on
+ $('dual32').classList.toggle('active',on)
+ $('plan').classList.toggle('active',!on)
+ if(on&&!loaded){loaded=true;mini(d,false).catch(()=>{$('notice32').textContent='3D unavailable. Keep working in 2D.'})}
+ requestAnimationFrame(()=>{fit();refreshSite()})
+ }
+ $('dual32').onclick=()=>toggle($('split32').hidden)
+ $('plan').onclick=()=>toggle(false)
+ toggle(true)
 }
 
 window.addEventListener('hashchange',()=>location.reload())

@@ -31,3 +31,22 @@ header,body.dark #tools,body.dark #panel{background:#141f29}header>a{font:550 18
 #props{order:-1;border-bottom:1px solid #3e5565;padding-bottom:10px}
 @media(min-width:761px){.workspace{grid-template-columns:clamp(210px,19vw,280px) minmax(0,1fr) clamp(225px,21vw,340px)}#desk{min-height:625px}#panel{padding:12px}}
 @media(max-width:760px){#dock{padding:5px 8px}#catalogue{display:flex;overflow:auto}#catalogue button{min-width:98px;flex:0 0 98px}#catalogue canvas{height:54px;object-fit:contain}#hint31,.dockTitle{display:none}#levels31{float:left;width:52%}#findPart{width:46%;margin:0 0 4px 2%}#actions31 button,#disciplines button{padding:7px 10px}}
+#showcase32{display:grid;grid-template-columns:minmax(0,1fr) 332px;color:#f4f5ef;background:#13252e;border-radius:16px;overflow:hidden;margin-bottom:28px;box-shadow:0 8px 26px #11212e24}
+.site32{position:relative;min-width:0;overflow:hidden;background:#22313c}
+#live32{width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}
+#float32{position:absolute;bottom:9px;left:8px;right:8px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;pointer-events:none}
+#float32>*{background:#10202de6;color:#e4e9e7;border:1px solid #99b2bc44;border-radius:6px;padding:6px 8px;font:12px system-ui;pointer-events:auto}
+#notice32{margin-right:auto;max-width:100%}
+#story32{padding:34px 25px;align-self:center}
+#story32 small{font:600 11px system-ui;letter-spacing:.11em;color:#e9c68e;display:block}
+#story32 h2{font:400 41px/1.08 Georgia,serif;margin:20px 0 12px}
+#story32 p{color:#b9ccce;font-size:14px}
+.author32{font-size:17px;margin:23px 0;padding:15px 0;border-block:1px solid #36515b}
+#story32 .author32 small{margin-top:5px;color:#afc4c7;letter-spacing:.04em}
+#story32 button,#tourCopy{width:100%;background:transparent;color:#effaf7;border:1px solid #516774;margin:4px 0;padding:11px}
+#story32 #walk32,#story32 button:hover,#tourCopy{background:#087f76;border-color:#32ad9e}
+#views32{display:flex;flex:1;min-height:235px;min-width:0}
+#views32 #map{min-width:0;flex:1.16}
+#split32{flex:1;border-left:1px solid #3b515a}
+@media(max-width:1080px){#views32{flex-direction:column;min-height:440px}#views32 #map{min-height:240px}#drawing{min-height:590px}#desk{height:auto}.workspace{min-height:650px}#split32{min-height:195px}}
+@media(max-width:760px){#showcase32{display:flex;flex-direction:column}#showcase32 .site32{height:clamp(265px,73vw,390px)}#story32{padding:18px;width:100%}#story32 h2{font-size:32px;margin:10px 0}.author32{margin:12px 0;padding:10px 0}#story32 p{margin:6px 0}#switch{display:flex;flex-wrap:nowrap}#switch button{font-size:12px}}

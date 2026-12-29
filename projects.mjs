@@ -37,6 +37,7 @@ export function unpack(data,key){
  const point=p=>Array.isArray(p)&&p.length===2&&p.every(number)
  const level=n=>Number.isInteger(n)&&n>=0&&n<=5
  const color=s=>/^#[a-f0-9]{6}$/i.test(s)
+ if(m.author)x.author=String(m.author).slice(0,70)
  if(number(m.road)&&m.road>0)x.road=m.road
  if(m.training===true)x.training=true
  if(m.site){need(m.site.length>=3&&m.site.length<=100&&m.site.every(point),'Invalid site.');x.site=m.site}
@@ -72,6 +73,6 @@ export function unpack(data,key){
  return x
 }
 export function pack(d){
- let {name,site,road,training,units,floor,layer,layers,hidden,rates,rules,screenRate,spec,entities}=d
- return JSON.stringify({format:'ICM30',model:{name,site,road,training,units,floor,layer,layers,hidden,rates,rules,screenRate,spec,entities}})
+ let {name,author,site,road,training,units,floor,layer,layers,hidden,rates,rules,screenRate,spec,entities}=d
+ return JSON.stringify({format:'ICM30',model:{name,author,site,road,training,units,floor,layer,layers,hidden,rates,rules,screenRate,spec,entities}})
 }

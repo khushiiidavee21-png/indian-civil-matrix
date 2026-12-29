@@ -44,7 +44,7 @@ async function start(){
  try{docs=await list()}catch{persist=false}
  docs.sort((a,b)=>b.changed-a.changed)
  if(params.has('free')&&!code){code=uid();window.history.replaceState(null,'',link(code))}
- if(!code){office();return}
+ if(!code){office();master32().catch(e=>message(e.message));return}
  if(!/^job-([1-9]|1\d|20)$|^free-[\w-]+$|^town-\d+-\d+$/.test(code))return message('Invalid drawing address.')
  let stored=docs.find(x=>x.code===code)
  d=stored||newDoc(code)
@@ -63,7 +63,7 @@ async function start(){
  $('tools').innerHTML=Object.entries(groups).map(([k,v])=>'<small>'+k+'</small>'+v.split(' ').map(t=>'<button data-tool="'+t+'">'+t.toUpperCase()+'</button>').join('')).join('')
  $('tools').insertAdjacentHTML('afterbegin','<button data-tool="select">↖ Select</button><button data-use="Wall">▥ Wall</button><button data-use="Door">◰ Door</button><button data-use="Window">▤ Window</button>')
  $('tools').onclick=e=>{let {tool,use}=e.target.dataset;if(use){toolRole=use;begin('line')}else if(tool)begin(tool)}
- ribbon()
+ ribbon();split32()
  $('submit').textContent=j?'Submit review':d.town?'Return to town':'Check drawing'
  if(d.ref)await loadRef();if(d.status!=='Draft')issues=d.rev.at(-1)?.issues||[]
  reset();fit();save();new ResizeObserver(()=>{if(!pan)draw()}).observe(map)
@@ -97,8 +97,8 @@ function office(){
  $('portfolio').onclick=()=>download('ICM-portfolio.json',JSON.stringify(completed,null,2),'application/json')
 }
 function templates(){
- show('Start a drawing','<p>Free CAD · no deadline or automatic approval.</p><label>Title <input id="name" value="'+esc(d.name)+'"></label><label>Sheet model<select id="template">'+opt(['Blank','Residential site · 15 × 10 m','Survey parcel · 50 × 50 m','A3 border · 420 × 297 mm'])+'</select></label><button class="gold" id="startFree">Create drawing</button>')
- $('startFree').onclick=()=>{d.name=$('name').value||d.name;let i=$('template').selectedIndex;if(i)d.site=box([0,0],[[0,0],[15,10],[50,50],[.420,.297]][i]);if(i===3){d.units='mm';grid=.005}
+ show('Start a drawing','<label>Designed by<input maxlength="70" id="creditName"></label><p>Free CAD · no deadline or automatic approval.</p><label>Title <input id="name" value="'+esc(d.name)+'"></label><label>Sheet model<select id="template">'+opt(['Blank','Residential site · 15 × 10 m','Survey parcel · 50 × 50 m','A3 border · 420 × 297 mm'])+'</select></label><button class="gold" id="startFree">Create drawing</button>')
+ $('startFree').onclick=()=>{d.author=$('creditName').value.trim();d.name=$('name').value||d.name;let i=$('template').selectedIndex;if(i)d.site=box([0,0],[[0,0],[15,10],[50,50],[.420,.297]][i]);if(i===3){d.units='mm';grid=.005}
  $('tabs').firstElementChild.textContent=d.name;dlg.close();reset();fit();save()}
 }
 function brief(){
@@ -117,6 +117,7 @@ function brief(){
  if(d.started)$('mode').disabled=true
 }
 function reset(){
+ refreshSite()
  dockChoice=null
  for(let b of document.querySelectorAll('[data-part].active'))b.classList.remove('active')
  if($('levels31'))Array.from($('levels31').children).forEach((b,i)=>b.classList.toggle('active',i===d.floor))
@@ -472,7 +473,7 @@ $('file').onchange=async()=>{
  }catch(e){message(e.message)}
 }
 $('export').onclick=()=>{
- show('Plot drawing','<label>Title<input id="sheetTitle" maxlength="60" value="'+esc(d.name)+'"></label><label>Paper<select id="paper">'+opt(['A3','A4'])+'</select></label><label>Scale<select id="ratio">'+opt(['Fit',10,20,25,50,75,100,125,200,500,1000])+'</select></label><p>Landscape · current floor · no reference image. Print at actual size. DXF uses metres and exports dimensions as lines. JSON saves all floors as editable geometry, flattening blocks. It opens as a new free drawing.</p><div class="row">'+['PDF','PNG','SVG','DXF','JSON'].map(k=>'<button data-out="'+k+'">'+k+'</button>').join('')+'</div><p id="ioMsg"></p>')
+ show('Plot drawing','<label>Title<input id="sheetTitle" maxlength="60" value="'+esc(d.name+(d.author?' · '+d.author:''))+'"></label><label>Paper<select id="paper">'+opt(['A3','A4'])+'</select></label><label>Scale<select id="ratio">'+opt(['Fit',10,20,25,50,75,100,125,200,500,1000])+'</select></label><p>Landscape · current floor · no reference image. Print at actual size. DXF uses metres and exports dimensions as lines. JSON saves all floors as editable geometry, flattening blocks. It opens as a new free drawing.</p><div class="row">'+['PDF','PNG','SVG','DXF','JSON'].map(k=>'<button data-out="'+k+'">'+k+'</button>').join('')+'</div><p id="ioMsg"></p>')
  for(let b of dlg.querySelectorAll('[data-out]'))b.onclick=async()=>{
  try{
  let io=await import('./io.mjs'),k=b.dataset.out,name=d.code+'.'+k.toLowerCase()
@@ -488,7 +489,7 @@ $('export').onclick=()=>{
 function project(){
  let el=$('clientCard')
  if(!j){let spaces=records(d).filter(isRoom)
- el.innerHTML='<small>'+esc(d.name)+'</small>'+(d.training?'<h3>Lake Road residence</h3><p>30 × 50 ft · Furnished study</p><p>Try the kitchen east wall. Enter 0.3 m and press Move wall. Compare the room areas, then undo in 2D.</p>':'')+spaces.map(e=>'<div class="spread"><span>'+esc(e.role)+'</span><b>'+area(e).toFixed(2)+' m²</b></div>').join('')+'<p>Room area · '+spaces.reduce((a,e)=>a+area(e),0).toFixed(2)+' m²</p>'+(d.mode==='Exam'?'':inspection(d));return}
+ el.innerHTML='<small>'+esc(d.name)+'</small>'+(d.training&&d.site?.[1]?.[0]===15.24&&d.site?.[2]?.[1]===9.144?'<h3>Lake Road residence</h3><p>30 × 50 ft · Furnished study</p><p>Try the kitchen east wall. Enter 0.3 m and press Move wall. Compare the room areas, then undo in 2D.</p>':'')+spaces.map(e=>'<div class="spread"><span>'+esc(e.role)+'</span><b>'+area(e).toFixed(2)+' m²</b></div>').join('')+'<p>Room area · '+spaces.reduce((a,e)=>a+area(e),0).toFixed(2)+' m²</p>'+(d.mode==='Exam'?'':inspection(d));return}
  let spaces=records(d),gross=spaces.filter(isRoom).reduce((v,e)=>v+area(e),0),estimate=Math.max(gross*(d.screenRate||18000),quantities(d).subtotal)/1e5
  let msg=d.request?d.generated?'Please increase the '+d.request.role.toLowerCase()+' to '+fmt(d.request.target)+' m².':'Can we enlarge the kitchen without shrinking the bedrooms?':j.story
  let items=Object.entries(j.req).map(([role,[n,a,b]])=>{
@@ -614,6 +615,92 @@ function ribbon(){
  map.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'}
  map.ondrop=e=>{e.preventDefault();let k=e.dataTransfer.getData('text/plain');if(Object.hasOwn(parts,k)){pickPart(k);putPart(at(e))}}
  activate('Furniture')
+}
+
+let refreshSite=()=>{}
+function qualityMenu(){
+ let mode='Auto'
+ try{mode=localStorage.getItem('icm.quality32')||mode}catch{}
+ return '<select aria-label="Graphics quality" id="resolution32">'+opt(['Auto','Low','Medium','High'],mode)+'</select>'
+}
+async function mini(model,home){
+ const canvas=$('live32'),msg=$('notice32'),res=$('resolution32')
+ let ctx=canvas.getContext('2d')
+ if(!ctx){msg.textContent='Preview unavailable. Use 2D Plan.';return}
+ const {scene,render,qualityLevel}=await import('./model.mjs')
+ const {sunMap}=await import('./light.mjs')
+ let angle=1.9,zoom=1,drag=null,timer,raf,dirty=true,items,midpoint,size
+ function paint(fast=false){
+ if(!home&&$('split32').hidden)return
+ let level=res.value==='Auto'?qualityLevel():res.value
+ try{
+ const v=model.rates||{},H=v.height||3
+ if(dirty){
+ const floor=home?0:model.floor
+ items=scene(model,{stage:20,floor,H,T:v.thick||.15,W:v.window||1.2,S:v.sill??.9,D:v.door||2.1,cutaway:true,detail:level!=='Low'})
+ const pts=records(model).filter(e=>e.floor===floor&&['Wall','Room','Bedroom','Accessible bedroom','Kitchen','Dining','Stair','Living','Parking','Toilet','Hall','Shop','Office','Classroom','Tank','Furniture','Slab','Column','Beam','Fixture','Footing'].includes(e.role)).flatMap(e=>e.p)
+ need(pts.length,'Draw a room on this floor first.')
+ let b=bbox(pts);midpoint=b.o;size=Math.max(b.w,b.h,3);dirty=false
+ }
+ let ratio=Math.max(.62,Math.min(2,canvas.clientWidth/Math.max(1,canvas.clientHeight)))
+ let width=fast?220:Math.min(canvas.clientWidth*(devicePixelRatio||1),({Low:home?510:340,Medium:home?860:520,High:home?1180:740})[level])
+ canvas.width=Math.max(1,width);canvas.height=Math.max(1,Math.round(width/ratio))
+ let pitch=-1.04,r=size*6,detail=!fast&&level!=='Low'&&(home||level==='High')
+ render(ctx,items,{yaw:angle,pitch,eye:[midpoint[0]-r*Math.cos(angle)*Math.cos(pitch),midpoint[1]-r*Math.sin(angle)*Math.cos(pitch),model.floor*H+1-r*Math.sin(pitch)],ortho:true,size:size*1.24/zoom,cut:-Infinity,H,detail,light:detail?sunMap(items,512):null})
+ msg.textContent=(home?'Drag to orbit':'Live · F'+model.floor)+'  /  '+(level==='Low'?'Lite':level)
+ }catch(err){ctx.clearRect(0,0,canvas.width,canvas.height);msg.textContent=model.entities.length?err.message:'Choose Architecture → Room, then pick two corners.'}
+ }
+ function queue(){clearTimeout(timer);if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint(true)});timer=setTimeout(()=>paint(),180)}
+ refreshSite=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(()=>paint(),90)}
+ canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointermove=e=>{if(drag==null)return;angle+=(e.clientX-drag)*.012;drag=e.clientX;queue()}
+ canvas.onlostpointercapture=()=>{drag=null}
+ $('bigger32').onclick=()=>{zoom=Math.min(4,zoom*1.18);queue()}
+ $('smaller32').onclick=()=>{zoom=Math.max(.4,zoom/1.18);queue()}
+ res.onchange=()=>{try{localStorage.setItem('icm.quality32',res.value)}catch{}refreshSite()}
+ new ResizeObserver(refreshSite).observe(canvas)
+ paint()
+}
+function stage32(){
+ return '<canvas id="live32" aria-label="Interactive building preview"></canvas><div id="float32"><span id="notice32">Preparing model…</span>'+qualityMenu()+'<button id="smaller32" aria-label="Zoom out">−</button><button id="bigger32" aria-label="Zoom in">+</button></div>'
+}
+async function master32(){
+ $('office').insertAdjacentHTML('afterbegin','<section id="showcase32"><div class="site32">'+stage32()+'</div><div id="story32"><small>ICM &nbsp; / &nbsp; FEATURED DESIGN</small><h2>The Signature Residence</h2><p>Two bedrooms · Mandir · Garden terrace</p><div class="author32">Designed by Khushi Dave<small>Founder, Indian Civil Matrix</small></div><button id="walk32">Explore Residence ↗</button><button id="copy32">Edit a Copy</button><button id="blank32">Create New Project</button></div></section>')
+ $('blank32').onclick=$('free').onclick
+ const {signature}=await import('./residence.mjs')
+ const house=signature('master')
+ $('walk32').onclick=async()=>{try{
+ const {viewer}=await import('./model.mjs')
+ viewer(house,(title,body)=>show('The Signature Residence · Designed by Khushi Dave','<div class="modelGrid">'+body+'<aside id="modelReview"><h3>Signature Residence</h3><p>Designed by Khushi Dave</p><p>Founder, Indian Civil Matrix</p><p>Read-only tour. Choose Walk for interiors or Cutaway for the plan.</p><button id="tourCopy">Edit a Copy</button></aside></div>',true))
+ $('tourCopy').onclick=$('copy32').onclick
+ }catch(e){message(e.message)}}
+ $('copy32').onclick=async()=>{
+ let key=uid(),copy=signature(key);copy.name='Residence study · '+(docs.length+1)
+ try{await put(copy);location.href=link(key)}catch{message('Local storage is unavailable. Enable browser storage to save a copy.')}
+ }
+ await mini(house,true)
+}
+function split32(){
+ $('switch').insertAdjacentHTML('beforeend','<button id="dual32">Live 3D</button>')
+ $('bar').insertAdjacentHTML('afterbegin','<button id="by32">Designer</button>')
+ $('by32').onclick=()=>{
+ show('Drawing credit','<label>Designer name<input maxlength="70" id="author32" value="'+esc(d.author||'')+'"></label><p>Appears in your drawing title on export.</p><button id="credit32">Save credit</button>')
+ $('credit32').onclick=()=>{d.author=$('author32').value.trim();save();dlg.close()}
+ }
+ let views=document.createElement('div');views.id='views32'
+ map.before(views);views.append(map)
+ views.insertAdjacentHTML('beforeend','<div id="split32" class="site32" hidden>'+stage32()+'</div>')
+ let loaded=false
+ function toggle(on){
+ $('split32').hidden=!on
+ $('dual32').classList.toggle('active',on)
+ $('plan').classList.toggle('active',!on)
+ if(on&&!loaded){loaded=true;mini(d,false).catch(()=>{$('notice32').textContent='3D unavailable. Keep working in 2D.'})}
+ requestAnimationFrame(()=>{fit();refreshSite()})
+ }
+ $('dual32').onclick=()=>toggle($('split32').hidden)
+ $('plan').onclick=()=>toggle(false)
+ toggle(true)
 }
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./offline.js').catch(()=>{})

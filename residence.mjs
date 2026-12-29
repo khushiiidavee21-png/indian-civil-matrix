@@ -16,3 +16,28 @@ export function residence(code){
  return d
 }
 
+
+// An independent master instance is built for each visit. No user drawings are read here.
+export function signature(code){
+ const d=residence(code)
+ d.name='The Signature Residence'
+ d.site=box([0,0],[15.24,11.8])
+ function item(role,x,y,w,h,name){
+ let e=create('rectangle',[[x,y],[x+w,y+h]],{role});e.name=name;d.entities.push(e);return e
+ }
+ function door(x,y,w){d.entities.push(create('line',[[x,y],[x+w,y]],{role:'Door',layer:'Openings'}))}
+ item('Room',4.8,8.6,1.8,2.25,'Mandir')
+ door(5.25,8.6,.9)
+ item('Furniture',5.04,10.22,1.32,.45,'Shrine')
+ item('Stair',6.6,8.6,5.5,1.5,'Terrace stair').steps=18
+ door(6.85,8.6,1)
+ item('Slab',12.1,8.6,2.6,1.5,'Balcony')
+ item('Furniture',12.7,1,1.92,4.35,'Car')
+ item('Furniture',1.1,.86,1.75,.52,'Wardrobe')
+ item('Furniture',1.1,4.9,1.75,.52,'Wardrobe')
+ item('Furniture',8.95,7.15,.72,.63,'Island')
+ // Keep the stair, shrine and exterior circulation free of glazing at floor level.
+ d.entities=d.entities.filter(e=>!(e.role==='Window'&&e.p[0][1]===8.6&&e.p[0][0]>4.8))
+ d.entities.push(create('line',[[5.2,10.85],[6.2,10.85]],{layer:'Openings',role:'Window'}))
+ return d
+}

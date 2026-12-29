@@ -7,6 +7,12 @@ import {extract} from './review.mjs'
 import {bbox,rect,need,inside,units} from './geometry.mjs'
 import {phases} from './office.mjs'
 // Box list in metres, independent of camera. Vertical dimensions are preview inputs.
+export function qualityLevel(){
+ let setting='Auto'
+ try{setting=localStorage.getItem('icm.quality32')||'Auto'}catch{}
+ if(['Low','Medium','High'].includes(setting))return setting
+ return (typeof innerWidth!=='undefined'&&innerWidth<900)||(globalThis.navigator?.deviceMemory||8)<=4||(globalThis.navigator?.hardwareConcurrency||8)<=4?'Low':'Medium'
+}
 export function scene(d,o){
  let {walls,rooms,es,faults}=extract(d),{H,T,D,S,W,stage,roof,open,floor}=o
  need(walls.length||es.some(e=>e.height&&rect(e)),'Assign a room use to a rectangle or draw Wall lines first.')
@@ -40,6 +46,16 @@ export function scene(d,o){
  plant(12.91,6.15,.38,.54)
  for(let n=0;n<5;n++)if(clear(12.55+n*.56,5.8,.2))add(12.31+n*.56,5.57,-.039,.49,.46,.04,0xcfbd9e,'paving')
  }
+ if(stage===20)for(let e of es.filter(e=>on(e.floor)&&rect(e)&&e.name==='Balcony'&&!e.height&&e.role==='Slab')){
+ let {a,b,w,h}=bbox(e.p),z=(e.floor+1)*H
+ add(a,b,z-.14,w,h,.14,0xdecbaa,'slab')
+ for(let y of [b,b+h-.04]){
+ add(a,y,z+1,w,.04,.05,0x513b2f,'rail')
+ for(let i=0;i<=10;i++)add(a+i*(w-.04)/10,y,z,.04,.04,1,0x494344,'rail')
+ }
+ add(a+w-.04,b,z+1,.04,h,.05,0x513b2f,'rail')
+ for(let i=0;i<=7;i++)add(a+w-.04,b+i*(h-.04)/7,z,.04,.04,1,0x494344,'rail')
+ }
  if(stage>=19)for(let e of es.filter(e=>on(e.floor)&&e.role==='Parking'&&rect(e))){let {a,b,w,h}=bbox(e.p);add(a,b,-.04,w,h,.04,0xbfbdb4,'paving')}
  for(let e of es.filter(e=>e.height&&rect(e)&&on(e.floor)&&stage===20&&!d.hidden?.includes(e.layer)))furniture(e,H,add)
  if(stage>=7&&d.rates?.height>0)for(let e of es.filter(e=>on(e.floor)&&!e.height&&e.role==='Column'&&rect(e))){
@@ -66,6 +82,27 @@ export function scene(d,o){
  }
  for(let e of es.filter(e=>on(e.floor)&&!e.height&&e.role==='Furniture'&&rect(e)&&stage===20)){
  let {a,b,w,h}=bbox(e.p),z=e.floor*H,kind=e.name||d.entities[e.i].name
+ const part=(x,y,l,r,t,v,col)=>add(a+x*w,b+y*h,z+l,w*r,h*t,v,col,'furniture')
+ if(kind==='Shrine'){
+ part(0,0,0,1,1,.36,0xcda879);part(0,.85,.36,1,.15,1.36,0x763d25)
+ for(let x of [.04,.9])part(x,.05,.36,.06,.08,1.25,0xa2753b)
+ part(0,0,1.61,1,1,.12,0xe3ad55)
+ for(let i=0;i<5;i++)part(.1+i*.07,.1+i*.06,1.73+i*.09,.8-i*.14,.8-i*.12,.09,0xc78446)
+ for(let x of [.21,.73])part(x,.3,.36,.06,.15,.25,0xffc546)
+ continue
+ }
+ if(kind==='Car'){
+ part(.02,.02,.23,.96,.96,.58,0xeeeae2);part(.09,.23,.81,.82,.59,.44,0x273944);part(.13,.32,1.25,.74,.41,.07,0xf2f0e9)
+ for(let x of [.03,.94])for(let y of [.16,.71])part(x-.03,y,0,.06,.14,.48,0x252728)
+ for(let x of [.08,.74]){part(x,0,.53,.18,.03,.13,0xffefad);part(x,.98,.51,.18,.02,.15,0x9f262f)}
+ continue
+ }
+ if(kind==='Wardrobe'||kind==='Island'){
+ let top=kind==='Island'?.87:2.15
+ part(0,0,0,1,1,top,0x875138);part(0,0,top,1,1,.04,0xd7ba93)
+ for(let x of [.02,.51]){part(x,.97,.04,.47,.04,top-.09,0xae7652);part(x+.19,1,.55*top,.12,.04,.045,0xd5bd79)}
+ continue
+ }
  if(kind==='Chair'){
  add(a,b,z+.42,w,h,.085,0x916642,'wood')
  add(a,b+h-.065,z+.48,w,.055,.46,0x895a32,'wood')
@@ -182,16 +219,16 @@ export function viewer(d,show,commit){
  }
  let idle,paintId,walkX=0,walkY=0
  function requestPaint(){if(!paintId)paintId=requestAnimationFrame(()=>{paintId=0;paint(true)})}
- $('quality').value=innerWidth<640?'Low':'Medium'
+ $('quality').value=qualityLevel()
  let edits=rooms.filter(r=>rect(d.entities[r.i]))
- if(edits.length){
+ if(commit&&edits.length){
  $('screen').insertAdjacentHTML('beforebegin','<div class="row"><label>Room<select id="space">'+edits.map(r=>'<option value="'+r.i+'">'+r.role+' #'+(r.i+1)+'</option>').join('')+'</select></label><label>Wall<select id="side"><option>East</option><option>North</option><option>West</option><option>South</option></select></label><label>Outward Δ ('+d.units+')<input id="delta" type="number" step="any" style="width:80px"></label><button id="shift">Move wall</button></div>')
  if(d.training&&edits.some(e=>e.role==='Kitchen'))$('space').value=edits.find(e=>e.role==='Kitchen').i
  $('shift').onclick=()=>{try{commit(shiftWall(d,+$('space').value,$('side').selectedIndex,Number($('delta').value)*units[d.units]))}catch(e){$('sceneStatus').textContent=e.message}}
  $('space').onchange=()=>{let room=d.entities[+$('space').value];center=bbox(room.p).o;if(walk)$('fl').value=room.floor;update(walk)}
  }
  const options=d.entities.flatMap((e,i)=>['Furniture','Parking','Door','Window','Wall','Column','Stair','Fixture','Beam','Footing','Slab'].includes(e.role)&&['polyline','line'].includes(e.k)?['<option value="'+i+'">'+e.role+' #'+(i+1)+' · F'+e.floor+'</option>']:[])
- if(options.length){
+ if(commit&&options.length){
  canvas.insertAdjacentHTML('afterend','<details><summary>Move a component · '+d.units+'</summary><div class="row"><select id="part">'+options.join('')+'</select><label>ΔX <input type="number" step="any" value="0" id="shiftX"></label><label>ΔY <input type="number" step="any" value="0" id="shiftY"></label><button id="placePart">Move in plan and model</button><span id="partIssue"></span></div></details>')
  $('placePart').onclick=()=>{try{
  let xy=['shiftX','shiftY'].map(k=>$(k).valueAsNumber*units[d.units])
