@@ -1,6 +1,7 @@
 import {help,aliases,commands} from './commands.mjs'
 import {esc} from './draw.mjs'
 const topics=[
+ ['Ribbon and placement','Open Furniture, Architecture, Structure or MEP. Search the left catalogue. Drag a card onto the drawing or click it and then pick a point. Door and window cards snap to the nearest valid wall. Use Components for custom widths. Change floors with F0–F5. Select 3D Site to inspect the model.'],
  ['Polygon','Type POLYGON 6 4,4 2 for a closed regular hexagon at 4,4 with radius 2. Use 3–128 sides and positive radius. Coordinates follow the current units.'],
  ['Start or restore','Office → New drawing → choose a template. Use Samples for an editable copy. Open lists drawings in this browser. Save before leaving and export a JSON backup for transfer. Import JSON creates a separate free drawing, without career credit, revisions or tracing files. Clearing browser storage deletes local work.'],
  ['Units, plots and levels','Select m, cm, mm, ft or in in Drawing settings. Changing display units preserves model metres. Use Site size on a free drawing for the rectangular boundary. F0 is ground. Choose Floor before drawing upstairs. Set a common floor height under BOQ. Use Grid step for drafting increments or the Grids command for labelled axes. Layers & survey hides plan layers.'],

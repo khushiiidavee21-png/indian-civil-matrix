@@ -63,6 +63,7 @@ async function start(){
  $('tools').innerHTML=Object.entries(groups).map(([k,v])=>'<small>'+k+'</small>'+v.split(' ').map(t=>'<button data-tool="'+t+'">'+t.toUpperCase()+'</button>').join('')).join('')
  $('tools').insertAdjacentHTML('afterbegin','<button data-tool="select">↖ Select</button><button data-use="Wall">▥ Wall</button><button data-use="Door">◰ Door</button><button data-use="Window">▤ Window</button>')
  $('tools').onclick=e=>{let {tool,use}=e.target.dataset;if(use){toolRole=use;begin('line')}else if(tool)begin(tool)}
+ ribbon()
  $('submit').textContent=j?'Submit review':d.town?'Return to town':'Check drawing'
  if(d.ref)await loadRef();if(d.status!=='Draft')issues=d.rev.at(-1)?.issues||[]
  reset();fit();save();new ResizeObserver(()=>{if(!pan)draw()}).observe(map)
@@ -116,6 +117,9 @@ function brief(){
  if(d.started)$('mode').disabled=true
 }
 function reset(){
+ dockChoice=null
+ for(let b of document.querySelectorAll('[data-part].active'))b.classList.remove('active')
+ if($('levels31'))Array.from($('levels31').children).forEach((b,i)=>b.classList.toggle('active',i===d.floor))
  command='';pending=[];picked=[];hover=null;pan=null
  $('cmd').value='';props();draw();tip(d.mode==='Beginner'?'Pick a use, then RECTANGLE and two opposite corners. Type ? for help.':'Ready · ? for command reference.')
 }
@@ -251,6 +255,7 @@ function begin(k){
 function complete(args){
  let k=command,p=pending.slice(),u=units[d.units],tokens=p.map(q=>q.map(n=>n/u).join(',')).concat(args),result=''
  if(!k)return
+ if(k==='catalogue'){try{need(args.length===1,'Enter one x,y point.');let q=args[0].split(',').map(x=>num(x)*u);need(q.length===2,'Use x,y.');putPart(q)}catch(e){tip(e.message,true)}return}
  if(k==='pan'){reset();return}
  if(k==='calibrate'||k==='trace'){
  try{need(p.length===2&&dist(...p)>.00001,'Pick two distinct points.');if(k==='trace'){let [dx,dy]=sub(p[1],p[0]);ref.x+=dx;ref.y+=dy}
@@ -284,6 +289,7 @@ $('command').onsubmit=e=>{e.preventDefault();let s=$('cmd').value.trim();$('cmd'
  if(s){history.push(s);hist=history.length}
  try{for(let q of s.split(';')){parse(q);if($('prompt').classList.contains('error'))break}}catch(err){tip(err.message,true)}}
 function accept(q){
+ if(command==='catalogue')return putPart(q)
  if(!command){
  let min=12/scale,index=-1
  d.entities.forEach((e,i)=>{if(e.floor!==d.floor||d.hidden.includes(e.layer))return
@@ -348,7 +354,7 @@ window.onkeydown=e=>{
 }
 setInterval(()=>{if(j&&$('timer')&&d.started){let remain=(j.due+(d.extra||0))*60-(Date.now()-d.started)/1000;$('timer').textContent=remain<=0?'Overdue':Math.ceil(remain/60)+' min left'}},1000)
 
-import {review,quantities,records,isRoom,area} from './review.mjs'
+import {extract,review,quantities,records,isRoom,area} from './review.mjs'
 import {offer} from './generator.mjs'
 let offers=[]
 async function generate(ranked){
@@ -505,7 +511,7 @@ $('model').onclick=async()=>{
  let {viewer}=await import('./model.mjs')
  viewer(d,(title,body,wide)=>{
  show('ICM   /   CAD Design Studio', '<div class="modelGrid">'+body+'<aside id="modelReview">'+$('clientCard').innerHTML.replace('id="checkPlan"','id="checkModel"')+'</aside></div>',wide)
- $('close').textContent='2D Plan'
+ $('close').textContent='2D Plan · Edit furniture'
  $('screen').insertAdjacentHTML('beforebegin','<div class="draftRail">'+['Select','Line','Wall','Door','Window','Column','Dimension','Undo','Redo'].map(k=>'<button title="Back to plan · '+k+'" data-draft="'+k+'">'+k+'</button>').join('')+'</div>')
  for(let b of dlg.querySelectorAll('[data-draft]')){
  const k=b.dataset.draft
@@ -524,5 +530,92 @@ $('model').onclick=async()=>{
  })
  }catch(e){message(e.message)}
 }
+// Docked object catalogue. Thumbnails use the same box geometry as the building.
+let dockChoice=null
+function pickPart(kind){
+ const t=parts[kind],material=t.group==='Structure'?'Concrete':t.group==='MEP'?'Porcelain':t.role==='Window'||kind==='Glass door'?'Glass':t.shape==='seat'?'Fabric':'Timber'
+ reset()
+ dockChoice=kind
+ symbol={kind,w:t.x,h:t.y,z:t.z,base:t.base,material,color:finishes[material]}
+ command='catalogue'
+ for(let b of document.querySelectorAll('[data-part]'))b.classList.toggle('active',b.dataset.part===kind)
+ tip(kind+' · '+(t.shape==='line'?'Click near the centre of a wall opening.':'Pick the lower left corner in plan.')+' Esc cancels.')
+ draw()
+}
+function putPart(q){
+ const t=parts[symbol.kind]
+ let p=[q]
+ if(t.shape==='line'){
+ const walls=extract(d).walls.filter(w=>w.floor===d.floor&&w.hi-w.lo>=symbol.w&&Math.abs(q[1-w.axis]-w.constant)<=Math.max(.12,16/scale)&&q[w.axis]>=w.lo&&q[w.axis]<=w.hi)
+ walls.sort((a,b)=>Math.abs(q[1-a.axis]-a.constant)-Math.abs(q[1-b.axis]-b.constant))
+ let w=walls[0]
+ if(!w)return tip('Choose a longer horizontal or vertical wall. Zoom in and tap the edge.',true)
+ let start=Math.max(w.lo,Math.min(w.hi-symbol.w,q[w.axis]-symbol.w/2))
+ if(w.gaps.some(g=>start<g.hi-1e-6&&start+symbol.w>g.lo+1e-6))return tip('Another opening is here. Choose a clear wall segment.',true)
+ if(t.role==='Window'&&w.owners.length!==1)return tip('Place the window on an exterior wall.',true)
+ p=[start,start+symbol.w].map(x=>w.axis?[w.constant,x]:[x,w.constant])
+ }
+ if(change(()=>insert(p))){picked=[d.entities.length-1];props();draw();tip(symbol.kind+' placed · edit properties or choose another component.')}
+}
+function ribbon(){
+ const tabs={Architecture:['Wall','Room','Bedroom','Living','Kitchen','Toilet','Door','Window','Stair','Parking'],Furniture:[],Structure:['Grids','Beam','Rebar'],MEP:['Pipe','Electrical'],Modify:groups.Modify.split(' '),Draft:[...groups.Draw.split(' '),...groups.Organise.split(' ')],View:['Fit','Pan','3D Site','Schedules','BOQ']}
+ $('bar').insertAdjacentHTML('beforebegin','<div id="disciplines">'+Object.keys(tabs).map(k=>'<button>'+k+'</button>').join('')+'</div><div id="actions31"></div>')
+ $('tools').insertAdjacentHTML('beforebegin','<aside id="dock"><div class="dockTitle">Project browser</div><div id="levels31"></div><div class="dockTitle">Component library</div><input id="findPart" type="search" placeholder="Search all 50 types" aria-label="Find components"><p id="hint31">Click then place, or drag into plan</p><div id="catalogue"></div></aside>')
+ const route={Fit:'fit',Pan:'pan','3D Site':'model',Schedules:'browse',BOQ:'boq',Grids:'gridlines'}
+ let group='Furniture',cache={}
+ function catalogue(){
+ let term=$('findPart').value.trim().toLowerCase()
+ let names=Object.keys(parts).filter(k=>term?k.toLowerCase().includes(term):group==='Architecture'?['Plan','Openings'].includes(parts[k].group):group===parts[k].group)
+ $('catalogue').innerHTML=names.map(k=>'<button draggable="true" data-part="'+k+'"><canvas width="144" height="94"></canvas><strong>'+k+'</strong><span>'+parts[k].x+' m'+(parts[k].y?' × '+parts[k].y:'')+'</span></button>').join('')||'<small>No matching components</small>'
+ for(let b of $('catalogue').children){
+ let k=b.dataset.part;if(!k)continue
+ let t=parts[k],canvas=b.querySelector('canvas')
+ b.onclick=()=>pickPart(k)
+ b.ondragstart=e=>{e.dataTransfer.setData('text/plain',k);e.dataTransfer.effectAllowed='copy'}
+ if(cache[k]){canvas.replaceWith(cache[k]);continue}
+ preview(k,canvas).catch(()=>canvas.remove())
+ }
+ }
+ async function preview(k,canvas){
+ const {render,scene}=await import('./model.mjs')
+ const t=parts[k],ctx=canvas.getContext('2d')
+ if(!ctx)return
+ let mock=newDoc('free-preview')
+ let mat=t.group==='Structure'?'Concrete':t.group==='MEP'?'Porcelain':t.shape==='seat'?'Fabric':'Timber'
+ let e=buildPart(mock,{kind:k,w:t.x,h:t.y,z:t.z,base:0,material:mat,color:finishes[mat]},[[0,0],[1,0]])
+ if(t.shape==='line')mock.entities.push(create('line',[[-.16,0],[t.x+.16,0]],{role:'Wall'}))
+ if(k==='Stair'){mock.rates.height=3;e.steps=17}
+ mock.entities.push(e)
+ let boxes=k==='Parking'?[{x:0,y:0,z:0,X:t.x,Y:t.y,Z:.08,color:0xc1bcae,type:'paving'}]:scene(mock,{H:3,T:.15,D:2.1,S:.85,W:1.35,floor:-1,stage:20,cutaway:k==='Stair'})
+ let a=2.03,b=-.55,h=t.z||(k==='Parking'?.1:3),r=50
+ render(ctx,boxes,{eye:[t.x/2-r*Math.cos(a)*Math.cos(b),t.y/2-r*Math.sin(a)*Math.cos(b),h/2-r*Math.sin(b)],yaw:a,pitch:b,ortho:true,size:1.35*Math.max(t.x,t.y,h),cut:-Infinity,detail:false})
+ cache[k]=canvas
+ }
+ function activate(name){
+ for(let b of $('disciplines').children)b.classList.toggle('active',b.textContent===name)
+ if(['Furniture','Structure','MEP','Architecture'].includes(name)){group=name;$('findPart').value='';catalogue()}
+ $('actions31').replaceChildren()
+ for(let k of ['Select',...tabs[name],...(name==='Furniture'?['Components','move','rotate','copy','erase']:[])]){
+ let b=document.createElement('button');b.textContent=k;b.onclick=()=>{
+ if(route[k])return $(route[k]).click()
+ if(k==='Components')return library()
+ if(k==='Select'||commands.includes(k)){if(groups.Draw.split(' ').includes(k))toolRole='Outline';return begin(k.toLowerCase())}
+ if(parts[k])return pickPart(k)
+ toolRole=k;begin(['Pipe','Electrical','Wall','Rebar','Beam'].includes(k)?'line':'rectangle')
+ }
+ $('actions31').append(b)
+ }
+ }
+ for(let b of $('disciplines').children)b.onclick=()=>activate(b.textContent)
+ for(let i=0;i<6;i++){
+ let b=document.createElement('button');b.textContent='F'+i;b.onclick=()=>{d.floor=i;reset();fit();save()};$('levels31').append(b)
+ }
+ $('findPart').oninput=catalogue
+ map.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'}
+ map.ondrop=e=>{e.preventDefault();let k=e.dataTransfer.getData('text/plain');if(Object.hasOwn(parts,k)){pickPart(k);putPart(at(e))}}
+ activate('Furniture')
+}
+
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./offline.js').catch(()=>{})
 start()
+

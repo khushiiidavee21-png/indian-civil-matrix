@@ -10,3 +10,24 @@ header,body.dark #tools,body.dark #panel{background:#141f29}header>a{font:550 18
 @media(min-width:1050px){#modelUI{position:relative;padding-left:88px}.draftRail{position:absolute;left:0;top:0;width:80px;flex-direction:column;gap:0;border-radius:9px;background:#132331}.draftRail button{font-size:12px;padding:17px 2px;border:none;border-radius:0;border-bottom:1px solid #34444f}.draftRail button:disabled{opacity:.45}}
 #bar{overflow-x:auto;flex-wrap:nowrap}#bar>*{flex-shrink:0}#how,#parts{color:#70f5df;border-color:#257a72}#chapters article{padding:4px 0;border-bottom:1px solid #809ba655}#chapters p{line-height:1.6}.ruleFields input{min-width:0;max-width:100%}header nav{display:flex;align-items:center;overflow-x:auto;white-space:nowrap}header nav>*{flex-shrink:0}
 @media(max-width:960px){header{flex-wrap:wrap;height:auto}header nav{max-width:98vw}#bar{max-width:100vw}}
+#disciplines,#actions31,#levels31{display:flex;gap:3px;overflow:auto;flex:none;scrollbar-width:thin;background:#101e28}
+#disciplines button,#actions31 button,#levels31 button{background:transparent;color:#bbccd6;border:0;border-radius:0;white-space:nowrap;font:500 13px system-ui;padding:8px 15px}
+#disciplines button.active,#levels31 button.active{background:#1d4149;color:#92fff1;box-shadow:inset 0 -2px #21c8b2}
+#actions31{background:#223644;padding:4px 8px}
+#actions31 button{text-transform:capitalize;color:#fff;border-right:1px solid #405461}
+#actions31 button:hover,#disciplines button:hover,#levels31 button:hover{background:#16685f}
+#dock{overflow:auto;min-width:0;background:#14242f;padding:10px;scrollbar-width:thin;border-right:1px solid #33505c}
+.dockTitle{font-size:11px;text-transform:uppercase;font-weight:650;letter-spacing:.1em;color:#a0bdc8;margin:8px 0}
+#levels31 button{padding:8px;flex:1}#findPart{width:100%;font-size:13px}#hint31{font-size:12px;color:#95afbc;margin:8px 0}
+#catalogue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#catalogue button{padding:0 0 7px;overflow:hidden;white-space:normal;border:1px solid #364f60;background:#192e3b;text-align:left;color:#edf6ff;cursor:grab}
+#catalogue button:hover,#catalogue button.active{border-color:#32cfb9;background:#154345}
+#catalogue canvas{width:100%;display:block;pointer-events:none}
+#catalogue strong,#catalogue span{display:block;font:500 12px/1.4 system-ui;margin:4px 7px 0}
+#catalogue span{color:#abc1cc;font-size:10px}
+#tools{display:none!important}
+#bar{flex:none}#bar button{padding:5px 9px;font-size:12px}
+#panel{display:flex;flex-direction:column}#panel>*{flex:none}
+#props{order:-1;border-bottom:1px solid #3e5565;padding-bottom:10px}
+@media(min-width:761px){.workspace{grid-template-columns:clamp(210px,19vw,280px) minmax(0,1fr) clamp(225px,21vw,340px)}#desk{min-height:625px}#panel{padding:12px}}
+@media(max-width:760px){#dock{padding:5px 8px}#catalogue{display:flex;overflow:auto}#catalogue button{min-width:98px;flex:0 0 98px}#catalogue canvas{height:54px;object-fit:contain}#hint31,.dockTitle{display:none}#levels31{float:left;width:52%}#findPart{width:46%;margin:0 0 4px 2%}#actions31 button,#disciplines button{padding:7px 10px}}
