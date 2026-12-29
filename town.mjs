@@ -3,7 +3,12 @@ import {survey} from './survey.mjs'
 const $=i=>document.getElementById(i),level=Number(new URLSearchParams(location.search).get('mission')),l=Number.isInteger(level)&&level>=0&&level<=20?level:1
 const file='icm.mahi.2.'+l,b=brief(l),canvas=$('map'),map=survey(canvas),dialog=$('modal')
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
-let db=get('icm.arena.1')||{best:{},slots:{},last:{},quality:'Medium'},s=get(file)||init(l),r=audit(s)
+let db=get('icm.arena.1'),s=get(file)
+if(!db||typeof db!=='object')db={}
+for(let k of ['slots','best','last'])if(!db[k]||typeof db[k]!=='object')db[k]={}
+if(!['Low','Medium','High'].includes(db.quality))db.quality='Medium'
+if(!s||!s.plots||!Array.isArray(s.pipes)||s.l!==l){if(s){try{localStorage.setItem(file+'.recovery',JSON.stringify(s))}catch{}}s=init(l)}
+let r=audit(s)
 let view={designs:get("icm.cad.parcels."+l)||{},turn:0,pan:[0,0],zoom:1,top:false,layer:s.tested?'rain':'site',tool:'inspect',suggest:l===1,quality:db.quality||'Medium'},undo=[],redo=[],down=null,hover=dip,drag=[],paused=false,ctx,clock=0,last=0,reporting=false
 const palette=['#68868a','#6b6e69','#bb863a','#cbb8a1','#d08147','#ceaa59','#6fa546','#a65536','#4f90ad','#507270','#35c8c0','#c76a61']
 const layers={site:'Site',survey:'Contours',rain:'Monsoon',traffic:'Traffic'}
@@ -47,6 +52,8 @@ function refresh(){
  $('title').textContent=b.name
  $('task').textContent=next()
  $('budget').innerHTML='<div class="line"><strong>₹'+(cost(s)/100).toFixed(2)+' cr</strong><span>of '+(b.budget/100).toFixed(2)+' cr</span></div><progress value="'+cost(s)+'" max="'+b.budget+'"></progress>'
+ const c=r.service
+ $('services').innerHTML='<p>Connected households '+r.households+' / '+c.planned+' planned</p><p>Capacity in households · water '+c.water+' · sewer '+c.sewer+'</p><p>Shortfall against planned homes · water '+Math.max(0,c.planned-c.water)+' · sewer '+Math.max(0,c.planned-c.sewer)+'</p><p>Parks '+c.green+' ha · '+c.park+' households within 200 m</p><p>School within 350 m · '+c.school+' households</p><small>Simulation capacities. Straight-line access for road-connected homes and facilities.</small>'
  $('results').replaceChildren()
  for(let q of r.checks){let el=document.createElement('button');el.innerHTML='<span>'+q.name+'</span><span class="'+(q.ok?'ok':'bad')+'">'+q.value+(q.ok?' ✓':' !')+'</span>'
  el.onclick=()=>{if(q.focus!=null)hover=q.focus;setLayer(q.name.includes('Peak')?'traffic':'rain');note(q.ok?q.name+' meets the target.':q.fix,q.ok);canvas.scrollIntoView({block:'nearest'})};$('results').append(el)}

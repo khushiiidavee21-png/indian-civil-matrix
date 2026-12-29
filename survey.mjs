@@ -115,7 +115,7 @@ export function survey(canvas){
  }
  function update(state,report,v){
  view=v;a=report
- let rect=canvas.getBoundingClientRect();w=rect.width;h=rect.height
+ let rect=canvas.getBoundingClientRect();w=Math.max(96,rect.width);h=Math.max(96,rect.height)
  let dpi=Math.min(devicePixelRatio,v.quality==='High'?2:v.quality==='Low'?1:1.6)
  canvas.width=cache.width=Math.round(w*dpi);canvas.height=cache.height=Math.round(h*dpi)
  c=cache.getContext('2d');c.scale(dpi,dpi)

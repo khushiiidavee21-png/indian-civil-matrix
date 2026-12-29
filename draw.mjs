@@ -24,7 +24,7 @@ export function chart(d,{w,h,scale,origin,sel=[],error=[],ghost=[],draft=[],refe
  }}
  function entity(e,color){
  if(e.children)return e.children.map(x=>entity(x,color)).join('')
- let c=color||(print?'#16384c':d.layers[e.layer]||ink),p=e.p,t=''
+ let c=color||(print?'#16384c':e.color||d.layers[e.layer]||ink),p=e.p,t=''
  if(e.k==='text')return text(p[0],e.text,c,Math.max(6,e.size*scale),'start')
  if(e.k==='dimension'){
  let [a,b]=p,n=mul(perp(unit(sub(b,a))),e.offset),x=add(a,n),y=add(b,n)
@@ -34,7 +34,7 @@ export function chart(d,{w,h,scale,origin,sel=[],error=[],ghost=[],draft=[],refe
  let [a,b]=p,n=perp(sub(b,a)),q=add(a,n)
  t+=stroke([a,q],c)+stroke(Array.from({length:17},(_,i)=>add(a,add(mul(sub(b,a),Math.cos(i*Math.PI/32)),mul(n,Math.sin(i*Math.PI/32))))),c,'none',1,'3 2')}
  if(e.closed&&labels&&e.role&&e.role!=='Outline'){
- let o=bbox(p).o;t+=text(o,e.role,c,11)+text(add(o,[0,-13/scale]),polygonArea(p).toFixed(2)+' m²',c,10)}
+ let o=bbox(p).o;t+=text(o,e.name||e.role,c,11)+text(add(o,[0,-13/scale]),polygonArea(p).toFixed(2)+' m²',c,10)}
  return t
  }
  for(let e of ghost)if(e.floor===d.floor)out+=entity(e,'#df80ae')

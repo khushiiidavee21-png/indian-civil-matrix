@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CAD Design Studio · Indian Civil Matrix</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="cad-workspace.css">
-<header><a href="simulation.html#city"><img src="mark.svg" width="32" alt="">ICM <b>/</b> CAD Design Studio</a><div class="row" id="switch" hidden><button class="active" id="plan">2D Plan</button><button id="model">3D Site</button></div><nav><a href="simulation.html#city">Town planning</a><a href="./cad-office.html">Office</a><button id="free">New drawing</button><button id="open">Open</button><button id="full">Full screen</button></nav></header>
+<header><a href="simulation.html#city"><img src="mark.svg" width="32" alt="">ICM <b>/</b> CAD Design Studio</a><div class="row" id="switch" hidden><button class="active" id="plan">2D Plan</button><button id="model">3D Site</button></div><nav><a href="simulation.html#city">Town planning</a><a href="./cad-office.html">Office</a><button id="samples">Samples</button><button id="how">How to Use</button><button id="free">New drawing</button><button id="open">Open</button><button id="full">Full screen</button></nav></header>
 <main id="office"></main>
 <main id="desk" hidden>
 <div id="tabs"></div>
-<div id="bar"><button id="save">Save</button><button id="duplicate">Duplicate</button><button id="undo">Undo</button><button id="redo">Redo</button><button id="import">Import</button><button id="export">Plot / export</button><button id="compare">Compare</button><button id="boq">BOQ</button><button id="submit" class="gold">Submit</button><span id="status"></span></div>
+<div id="bar"><button id="browse">Project browser</button><button id="parts">Components</button><button id="gridlines">Grids</button><button id="plotSize">Site size</button><button id="save">Save</button><button id="duplicate">Duplicate</button><button id="undo">Undo</button><button id="redo">Redo</button><button id="import">Import</button><button id="export">Plot / export</button><button id="compare">Compare</button><button id="rules">Site rules</button><button id="boq">BOQ</button><button id="submit" class="gold">Submit</button><span id="status"></span></div>
 <div class="workspace">
 <aside id="tools"></aside>
 <section id="drawing"><div id="map"><div id="surface"></div><div id="cross"></div><div id="stamp"></div><div id="view"><button id="plus">+</button><button id="minus">−</button><button id="fit">Fit</button><button id="pan">Pan</button></div></div>
@@ -13,4 +13,4 @@
 </section>
 <aside id="panel"><div id="clientCard"></div><div id="props"></div><div id="review"></div></aside>
 </div></main>
-<dialog id="dialog"></dialog><input id="file" type="file" hidden accept=".json,.dxf,.png,.jpg,.jpeg,.webp,.pdf"><script type="module" src="studio.mjs"></script></html>
+<dialog id="dialog"></dialog><input id="file" type="file" hidden accept=".json,.dxf,.png,.jpg,.jpeg,.webp,.pdf"><script src="compat.js"></script><script type="module" src="studio.mjs"></script></html>

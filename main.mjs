@@ -9,6 +9,9 @@ const $=id=>document.getElementById(id),app=$('app'),modal=$('modal')
 let db
 try{db=JSON.parse(localStorage.getItem('icm.arena.1'))}catch{}
 db ||= {slots:{},best:{},last:{},quality:'Medium'}
+if(typeof db!=="object"||Array.isArray(db))db={}
+for(const k of ["slots","last","best"])if(!db[k]||typeof db[k]!=="object")db[k]={}
+if(!["Low","Medium","High"].includes(db.quality))db.quality="Medium"
 const save=()=>{try{localStorage.setItem('icm.arena.1',JSON.stringify(db))}catch{$('storage').textContent='Local saves unavailable. Keep this tab open.'}}
 const tiers=['Beginner','Intermediate','Advanced','Expert'],button=(label,id,cls='')=>'<button id="'+id+'" class="'+cls+'">'+label+'</button>'
 let flush,ctx,frame,session=0,dirty=true
@@ -115,4 +118,5 @@ async function route(){
  frame=requestAnimationFrame(loop)}
  render();frame=requestAnimationFrame(loop)
 }
-window.onhashchange=route;route()
+async function launch(){try{await route()}catch(error){console.error(error);app.replaceChildren();let p=document.createElement('p'),a=document.createElement('a');p.textContent='Simulation could not start · '+error.message;a.href='#';a.textContent='Return to Studio';app.append(p,a)}}
+window.onhashchange=launch;launch()

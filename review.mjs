@@ -1,3 +1,5 @@
+import {planning} from './planning.mjs'
+import {takeoff} from './estimate.mjs'
 import {box,bbox,rect,flat,polygonArea,outline,edges,dist,mid,sub,add,mul,perp,inside,eps,distance,fmt,units} from './geometry.mjs'
 import {job,roomTypes} from './office.mjs'
 export const sum=(l,fn)=>l.reduce((s,v)=>s+fn(v),0)
@@ -57,7 +59,7 @@ export function review(d){
  let valid=new Set(dims.filter(e=>support.some(([a,b])=>dist(e.p[0],a)<.001&&dist(e.p[1],b)<.001||dist(e.p[1],a)<.001&&dist(e.p[0],b)<.001)).map(e=>e.p.map(q=>q.map(v=>v.toFixed(4)).join(',')).sort().join('|')))
  test(valid.size>=j.dims,'Dimension '+j.dims+' distinct drawn edges. '+valid.size+' matched.',dims[0],valid.size<j.dims)
  for(let [k,[n,a,b]] of Object.entries(j.req)){
- let list=of(k)
+ let list=of(k).filter(e=>!['text','dimension'].includes(e.k))
  test(list.length>=n,k+' · need '+n+', found '+list.length+'.',list[0],list.length<n)
  for(let e of list){
  let B=bbox(e.p),ok=b?rect(e)&&Math.min(B.w,B.h)>=a-eps&&Math.max(B.w,B.h)>=b-eps:a?e.k==='line'&&dist(...e.p)>=a-eps:true
@@ -94,7 +96,7 @@ export function review(d){
  test(p.length===4&&!e.closed&&equal(p[0][1]-p[1][1],1.5)&&equal(p[1][1],p[2][1])&&equal(p[3][1]-p[2][1],1.5)&&p.slice(1).every((q,i)=>equal(q[0]-p[i][0],[2.25,3,2.25][i])),'Use four open vertices from the left bank to the right bank.',e)}
  if([2,3,4,21].includes(j.n)){
  for(let e of rooms)test(e.floor===0,'Use the ground floor.',e)
- let doors=openings.filter(g=>g.door),reached=new Set()
+ let doors=openings.filter(g=>g.door&&(j.n!==21||g.hi-g.lo>=.8-eps)),reached=new Set()
  for(let g of doors.filter(g=>g.owners.length===1))reached.add(g.owners[0])
  for(let a of reached)for(let g of doors)if(g.owners.includes(a))for(let b of g.owners)reached.add(b)
  for(let e of rooms){
@@ -118,31 +120,11 @@ export function review(d){
  }
  }
  if(d.generated&&d.request){let e=room(d.request.role).sort((a,b)=>area(b)-area(a))[0];test(e&&area(e)>=d.request.target-eps,"Client revision · provide "+d.request.role+" area ≥ "+fmt(d.request.target)+" m².",e)}
- if(rooms.length&&!j.verified)test(estimate<=j.budget*100000+eps,'Area allowance exceeds the client budget. Revisit the area or documented rate.')
+ if(rooms.length&&!j.verified)test(Math.max(estimate,takeoff(d,{rooms,walls,openings,es,faults}).subtotal)<=j.budget*100000+eps,'Area allowance or priced BOQ exceeds the client budget. Revisit the area or documented rate.')
  }
+ let metrics=planning(d,{es,rooms,walls,openings},test)
+ checks+=faults.length
  let status=issues.length?(missing.length?'INCOMPLETE DRAWING':'REVISE AND RESUBMIT'):'APPROVED FOR THE EXERCISE'
- return {status,issues,score:Math.round(100*passed/Math.max(1,checks)),checks,passed,estimate,budgetArea}
+ return {metrics,status,issues,score:Math.round(100*passed/Math.max(1,checks)),checks,passed,estimate,budgetArea}
 }
-export function quantities(d){
- let {rooms,walls,openings,es,faults}=extract(d),v=d.rates,positive=k=>Number(v[k])>0?Number(v[k]):null
- let t=positive('thick'),h=positive('height'),sl=positive('slab'),width=positive('trench'),depth=positive('depth')
- let L=sum(walls,w=>w.hi-w.lo),B=sum(rooms,area),C=t&&rooms.length?sum(rooms,e=>{let a=bbox(e.p);return Math.max(0,a.w-t)*Math.max(0,a.h-t)}):null
- let gaps=sum(openings,g=>(g.hi-g.lo)*(positive(g.door?'door':'window')||0)),A=L&&h&&openings.every(g=>positive(g.door?'door':'window'))?L*h-gaps:null
- let rods=es.filter(e=>e.role==='Rebar'&&['line','polyline'].includes(e.k))
- let valid=!faults.length&&rooms.every(e=>{let a=bbox(e.p);return a.w>t&&a.h>t})&&rooms.every((e,i)=>!rooms.slice(0,i).some(o=>o.floor===e.floor&&overlap(bbox(o.p),bbox(e.p))))
- let gross=valid&&B?B:null,net=valid?C:null
- if(!valid||A<=0||openings.some(g=>positive(g.door?'door':'window')>h))A=null
- let rows=[
- ['Masonry','m³',A&&t?A*t:null,'(wall length × height − openings) × thickness'],
- ['Slab concrete','m³',gross&&sl?gross*sl:null,'room footprint sum × slab thickness'],
- ['Plaster','m²',A?2*A:null,'both net wall faces'],
- ['Flooring','m²',net,'Σ (width − thickness)(length − thickness)'],
- ['Paint','m²',A?2*A:null,'both net wall faces'],
- ['Excavation','m³',width&&depth&&positive('foundationRun')?v.foundationRun*width*depth:null,'supplied trench run × width × depth'],
- ['Shuttering','m²',sl&&gross?gross:null,'slab soffit only'],
- ['Reinforcement','kg',rods.length&&rods.every(e=>e.dia>0)?sum(rods,e=>sum(edges(e),p=>dist(...p))*Math.PI*(e.dia/1000)**2*7850/4):null,'Σ drawn bar length × πD²/4 × 7850'],
- ['Labour','days',positive('labour'),'supplied person-days']]
- let subtotal=0,priced=0
- for(let a of rows){let rate=positive(a[0]);if(rate&&a[2]!=null){a[4]=rate*a[2];subtotal+=a[4];priced++}}
- return {plot:d.site?area({p:d.site}):null,L,gross,net,rows,subtotal,priced,valid,gaps,bricks:A&&t&&positive('bricks')?Math.ceil(A*t*v.bricks):null}
-}
+export function quantities(d){return takeoff(d,extract(d))}

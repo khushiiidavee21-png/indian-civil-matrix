@@ -9,6 +9,7 @@ async function run(action){
  let tx=db.transaction('drawings','readwrite'),r=action(tx.objectStore('drawings'))
  tx.oncomplete=()=>resolve(r.result);tx.onabort=tx.onerror=()=>reject(tx.error)})
 }
+export const remove=key=>run(s=>s.delete(key))
 export const list=()=>run(s=>s.getAll()),load=key=>run(s=>s.get(key)),put=d=>run(s=>s.put(d))
 export const uid=()=> 'free-'+crypto.randomUUID()
 export function download(file,data,type){

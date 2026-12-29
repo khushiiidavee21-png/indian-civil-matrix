@@ -2,6 +2,10 @@ import {create,box,edges,polygonArea} from './geometry.mjs'
 import {review} from './review.mjs'
 const roleWindow=k=>k!=='Toilet'
 const types=[
+ ['Joint family home','Three generations share this site. The grandparents want their own bedroom and the family hosts meals together.','Dining',['Bedroom','Bedroom','Living','Kitchen','Toilet','Toilet']],
+ ['Artisan house','A potter works from home. Allow a separate sales room so customers can visit during studio hours.','Shop',['Bedroom','Room','Living','Kitchen','Toilet']],
+ ['Reading room','An alumni trust needs a public reading hall and a smaller tutoring space.','Hall',['Classroom','Office','Toilet']],
+ ['Guest annexe','Two visiting surveyors need independent sleeping spaces and a shared kitchen.','Kitchen',['Bedroom','Bedroom','Dining','Toilet']],
  ['Courtyard home','The family runs a tailoring business from home. Keep the living space generous for client visits.','Living',['Bedroom','Kitchen','Toilet','Office']],
  ['Market frontage','A cooperative needs room for festival stock. Reserve a separate staff office.','Shop',['Office','Toilet','Room']],
  ['Learning centre','The school is sharing space across two age groups until the new term. Keep one classroom available for community meetings.','Classroom',['Classroom','Office','Toilet']],

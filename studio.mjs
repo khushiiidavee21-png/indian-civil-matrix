@@ -1,3 +1,9 @@
+import {parts,buildPart,browser,finishes} from './bim.mjs'
+import {guide} from './guide.mjs'
+import {example,unpack,pack} from './projects.mjs'
+import {remove} from './store.mjs'
+import {editRules,inspection} from './inspector.mjs'
+import {record,satisfaction} from './career.mjs'
 import {labSheets,job,newDoc,jobsList,roles,titles,taskText,draftTerms} from './office.mjs'
 import {clone,angle,polar,mul,add,sub,len,dist,distance,flat,units,fmt,num,need,box,bbox,rect,edges,outline,snapPoints,transform,create,mid,polygonArea} from './geometry.mjs'
 import {groups,commands,execute,numeric,aliases,help} from './commands.mjs'
@@ -13,10 +19,12 @@ function show(title,body,wide=false){
 }
 function message(s){show('Studio', '<p>'+esc(s)+'</p>')}
 window.addEventListener('unhandledrejection',e=>{if(!d)message(e.reason?.message||'Action unavailable.');else tip(e.reason?.message||'Action unavailable.',true)})
+let pendingSave=false
+window.addEventListener('beforeunload',e=>{if(pendingSave){e.preventDefault();e.returnValue=''}})
 async function save(){
  if(!d)return
- let v=++lastSave;d.changed=Date.now();$('status').textContent='Saving…'
- try{await put(clone(d));if(v===lastSave)$('status').textContent='Saved on device'}catch{$('status').textContent='Save failed · export JSON';persist=false}
+ pendingSave=true;let v=++lastSave;d.changed=Date.now();$('status').textContent='Saving…'
+ try{await put(clone(d));if(v===lastSave){pendingSave=false;$('status').textContent='Saved on device'}}catch{$('status').textContent='Save failed · export JSON';persist=false}
 }
 async function go(k){if(d)await save();location.href=link(k)}
 $('free').onclick=()=>go(uid())
@@ -24,6 +32,12 @@ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exi
 $('open').onclick=async()=>{
  let files=await list()
  show('Local drawings','<p>Stored in this browser. Export a JSON backup before clearing site data.</p>'+files.map(x=>'<a class="job" href="'+link(x.code)+'">'+esc(x.name)+' · '+x.entities.length+' entities · '+esc(x.status)+'</a>').join('')+'<button id="loadjson">Import JSON backup</button>')
+ files.forEach((x,i)=>{
+ if(x.code===code||x.n||x.town)return
+ let b=document.createElement('button');b.textContent='Delete '+x.name
+ b.onclick=async()=>{if(confirm('Permanently delete '+x.name+' from this device?')){await remove(x.code);dlg.close();location.reload()}}
+ dlg.append(b)
+ })
  $('loadjson').onclick=()=>{$('file').accept='.json';$('file').click()}
 }
 async function start(){
@@ -42,7 +56,7 @@ async function start(){
  d.town={m,i};d.name='Mahi Nagar · '+address(i);d.site=box([0,0],[50,50]);d.rl=elevation(i)
  }else if(j){Object.assign(d,{site:j.site,road:j.road,obstacles:j.obstacles,rl:202+j.n*.3})}
  if(!stored&&!d.n&&!d.town){d.name='Drawing '+(docs.length+1)}
- $('office').hidden=true;$('desk').hidden=false;document.body.classList.add('dark')
+ $('plotSize').hidden=!!(j||d.town);$('office').hidden=true;$('desk').hidden=false;document.body.classList.add('dark')
  $('switch').hidden=false;$('plan').onclick=()=>{reset();fit()}
  grid=d.units==='ft'?.3048:.1
  $('tabs').innerHTML=[d,...docs.filter(o=>o.code!==code).slice(0,6)].map(x=>'<a class="'+(x.code===code?'here':'')+'" href="'+link(x.code)+'">'+esc(x.name)+'</a>').join('')
@@ -58,8 +72,8 @@ async function start(){
  if(d.training&&params.get('view')==='3d')requestAnimationFrame(()=>$('model').click())
 }
 function office(){
- let completed=docs.filter(x=>x.n&&x.awarded&&!x.practice),money=completed.reduce((a,v)=>a+(v.generated||job(v.n)).fee,0),rep=completed.length?Math.round(completed.reduce((a,v)=>a+v.awarded,0)/completed.length):0
- $('office').innerHTML='<div class="spread"><div><small class="kicker">Mahi Civil Consultants · '+titles[Math.min(5,Math.floor(completed.length/4))]+'</small><h1>Drawing office</h1></div><div><b>₹'+money.toLocaleString('en-IN')+' earned · '+completed.length+(completed.length===1?' approval':' approvals')+'</b><p>Approved work · '+rep+'% average rubric score</p><button id="portfolio">Export portfolio</button></div></div>'+
+ let {wins:completed,money,rep,badges,title,unlocked}=record(docs,job,titles)
+ $('office').innerHTML='<div class="spread"><div><small class="kicker">Mahi Civil Consultants · '+title+'</small><h1>Drawing office</h1></div><div><b>₹'+money.toLocaleString('en-IN')+' earned · '+completed.length+(completed.length===1?' approval':' approvals')+'</b><p>Approved work · '+rep+'% consultancy reputation</p><button id="portfolio">Export portfolio</button></div></div>'+
  '<div class="hero"><div><small>New enquiry · Banswara, Rajasthan</small><h2>Sharma Family Residence</h2><p>“My parents will live with us. Can you keep their bedroom on the ground floor and leave space for a future staircase?”</p><p>30 × 50 ft · East road · ₹25 lakh</p><a class="btn gold" href="'+link('job-4')+'">Open commission</a><a class="btn" style="color:white" href="town.html?mission=1">Town planning</a></div><img src="survey.svg" alt="Dimensioned east-facing plot on the survey sheet"></div>'+
  '<div class="tour"><div><small>Free CAD &nbsp; / &nbsp; Interactive model</small><h3>Lake Road residence</h3><p>Explore a furnished two-bedroom home, move an exterior wall or watch the build. This editable practice model earns no career credit.</p></div><button class="btn gold" id="tour">Explore in 3D ↗</button></div><div class="spread"><h2>Career assignments</h2><div class="row"><button id="newOffice">Free drawing</button><select id="filter">'+opt(['All projects','Available','In progress','Corrections','Completed'])+'</select></div></div><div id="jobs" class="jobs"></div><p>'+draftTerms+'</p>'
  $('tour').onclick=async()=>{
@@ -67,7 +81,7 @@ function office(){
  if(!await load(key))await put(residence(key))
  location.href=link(key)+'&view=3d'
  }
- let unlocked=completed.filter(x=>x.n<=20).length>=20
+ $('office').insertAdjacentHTML('afterbegin','<div class="awards">'+badges.join(' · ')+'</div>')
  $('jobs').insertAdjacentHTML('beforebegin','<section class="card"><div class="spread"><h3>Contract desk · '+(unlocked?'Endless career':'Practice enquiries')+'</h3><button id="generate">New enquiry</button></div><p>Offers run locally. Finish the 20 core assignments to unlock ranked endless contracts. Practice jobs remain available now. Offers include a ground-floor drawing, access and daylight checks, then a possible client change.</p><div id="incoming"></div><div id="activeOffers"></div></section>')
  $('generate').onclick=()=>generate(unlocked)
  $('activeOffers').innerHTML=docs.filter(x=>x.generated).map(x=>'<a class="job" href="'+link(x.code)+'">'+esc(x.name)+' · '+esc(x.generated.place)+' · '+esc(x.status)+' · Rev '+x.rev.length+'</a>').join('')
@@ -118,22 +132,28 @@ function draw(){
  for(let [k,v] of Object.entries({grid:snap,osnap,ortho,polar:tracking,multi,pan:command==='pan'}))$(k).classList.toggle('active',v)
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
+function stateSnapshot(){return clone({site:d.site,entities:d.entities,layers:d.layers,layer:d.layer,hidden:d.hidden,rates:d.rates,rules:d.rules||{},screenRate:d.screenRate||18000,spec:d.spec||''})}
 function change(fn){
- let old=clone({entities:d.entities,layers:d.layers,layer:d.layer,hidden:d.hidden})
- try{fn()}catch(e){Object.assign(d,old);tip(e.message,true);return false}
+ let old=stateSnapshot()
+ try{fn()
+ for(let e of flat(d.entities))if(e.height)need(rect(e),'Component footprints must remain rectangular and axis aligned. Rotate by a multiple of 90 degrees.')
+ }catch(e){Object.assign(d,old);tip(e.message,true);return false}
  undo.push(old);if(undo.length>60)undo.shift();redo=[];d.status='Draft';issues=[];reset();save();return true
 }
-function step(a,b){if(a.length){b.push({entities:d.entities,layers:d.layers,layer:d.layer,hidden:d.hidden});Object.assign(d,a.pop());d.status='Draft';issues=[];reset();save()}}
+function step(a,b){if(a.length){b.push(stateSnapshot());Object.assign(d,a.pop());d.status='Draft';issues=[];reset();save()}}
 $('undo').onclick=()=>step(undo,redo);$('redo').onclick=()=>step(redo,undo)
 $('save').onclick=save
 $('duplicate').onclick=async()=>{let k=uid();await put({...d,code:k,name:d.name+' copy',n:0,generated:null,town:null,awarded:0,status:'Draft',started:null,rev:[]});go(k)}
 function props(){
  notes()
  let e=picked.length===1?d.entities[picked[0]]:null,u=units[d.units]
- $('props').innerHTML='<small>Drawing settings</small><label>Use<select id="role">'+opt(roles,e?.role||toolRole)+'</select></label><label>Units<select id="units">'+opt(Object.keys(units),d.units)+'</select></label><label>Grid step<input type="number" id="step" value="'+fmt(grid/u)+'"></label><label>Floor<select id="floor">'+opt([0,1,2,3,4,5],d.floor)+'</select></label><label>Layer<select id="layer">'+opt(Object.keys(d.layers),d.layer)+'</select></label><div class="row"><button id="addLayer">New layer</button><button id="library">Blocks</button><button id="manual">Help</button></div>'+
+ $('props').innerHTML='<small>Drawing settings</small><label>Use<select id="role">'+opt(roles,e?.role||toolRole)+'</select></label><label>Units<select id="units">'+opt(Object.keys(units),d.units)+'</select></label><label>Grid step<input type="number" id="step" value="'+fmt(grid/u)+'"></label><label>Floor<select id="floor">'+opt([0,1,2,3,4,5],d.floor)+'</select></label><label>Layer<select id="layer">'+opt(Object.keys(d.layers),e?.layer||d.layer)+'</select></label><div class="row"><button id="addLayer">New layer</button><button id="library">Components</button><button id="manual">How to Use</button></div>'+
  '<details><summary>Layers & survey</summary>'+Object.keys(d.layers).map((k,i)=>'<label><input type="checkbox" data-vis="'+i+'" '+(d.hidden.includes(k)?'':'checked')+'>'+esc(k)+'<input type="color" data-col="'+i+'" value="'+esc(d.layers[k])+'"></label>').join('')+(j?'<label>Contours<input id="contour" type="checkbox" '+(d.contours?'checked':'')+'></label>':'')+'</details>'+
  (e?'<h3>'+e.k+' · '+esc(e.layer)+'</h3>'+e.p.map((q,i)=>'<label>P'+(i+1)+'<input id="q'+i+'" value="'+q.map(x=>fmt(x/u)).join(',')+'"></label>').join('')+(e.r?'<label>Radius<input id="radius" value="'+fmt(e.r/u)+'"></label>':'')+(e.text?'<label>Text<input id="labelText" value="'+esc(e.text)+'"></label>':'')+(e.k==='dimension'?'<label>Offset<input id="offset" value="'+fmt(e.offset/u)+'"></label>':'')+
- '<label>Bar Ø mm<input id="dia" value="'+(e.dia||'')+'"></label><button id="apply">Apply properties</button> '+(rect(e)?'<button id="autoDim">Add dimensions</button>':''):'')+
+ (e.closed?'<p>Area '+fmt(polygonArea(e.p))+' m²</p>':'')+
+ (e.material?'<label>Material<select id="matEdit">'+opt(Object.keys(finishes),e.material)+'</select></label>':'')+
+ (e.height?'<label>Height m<input id="editZ" value="'+e.height+'"></label><label>Level offset m<input id="editBase" value="'+e.base+'"></label>'+(e.layer==='Structure'?'<label>Load note kN<input id="loadNote" value="'+(e.load??'')+'"></label>':''):'')+
+ (rect(e)&&e.role==='Stair'?'<label>Risers · set height in BOQ<input type="number" id="risers" min="2" max="60" value="'+(e.steps||'')+'"></label>':'')+'<label>Bar Ø mm<input id="dia" value="'+(e.dia||'')+'"></label><button id="apply">Apply properties</button> '+(rect(e)?'<button id="autoDim">Add dimensions</button>':''):'')+
  (ref?'<div class="row"><button id="calibrate">Calibrate</button><button id="refMove">Move trace</button><button id="clearRef">Clear trace</button></div>':'')+
  (j?'<h3>'+esc(j.title)+'</h3><button id="inbox">Client & survey</button> <span id="timer"></span><pre>'+esc(taskText(j,u===.3048?u:1))+'</pre>':'')+
  '<details><summary>Command history</summary><pre>'+esc(history.slice(-30).join('\n'))+'</pre></details>'
@@ -153,29 +173,72 @@ function props(){
  let pts=e.p.map((_,i)=>{let xy=$('q'+i).value.split(',');need(xy.length===2,'Enter x,y.');return xy.map(x=>num(x)*u)})
  if(e.r)e.r=num($('radius').value,true)*u
  if(e.k==='arc')for(let i of [1,2])pts[i]=add(pts[0],mul(unit(sub(pts[i],pts[0])),e.r))
- e.p=pts;e.layer=d.layer;if(e.text)e.text=$('labelText').value;if(e.k==='dimension')e.offset=num($('offset').value)*u
+ e.p=pts;e.layer=$('layer').value;if(e.text)e.text=$('labelText').value;if(e.k==='dimension')e.offset=num($('offset').value)*u
+ if($('matEdit')){e.material=$('matEdit').value;e.color=finishes[e.material]}
+ if($('editZ')){e.height=num($('editZ').value,true);e.base=num($('editBase').value);need(e.height<50&&Math.abs(e.base)<50,'Use component heights and offsets below 50 m.')}
+ if($('loadNote')){if($('loadNote').value)e.load=num($('loadNote').value);else delete e.load}
+ if($('risers')){
+ let n=+$('risers').value;need($('risers').validity.valid&&Number.isInteger(n),'Use 2–60 whole risers.')
+ if(n)e.steps=n;else delete e.steps
+ }
  if($('dia').value)e.dia=num($('dia').value,true)
  need(edges(e).every(([a,b])=>dist(a,b)>1e-6),'Zero-length edge.')})
  if(rect(e))$('autoDim').onclick=()=>change(()=>{for(let [a,b] of edges(e).slice(0,2))d.entities.push(create('dimension',[a,b],{floor:d.floor,layer:'Notes',offset:-.4}))})
  }
  if(ref){$('calibrate').onclick=()=>begin('calibrate');$('refMove').onclick=()=>begin('trace');$('clearRef').onclick=()=>{ref=null;delete d.ref;reset();save()}}
 }
-function manual(){
- show('Field reference','<p>Set Use before drawing. Click geometry to select it. Multi keeps the first pick for two-object edits. Enter x,y in the current units, @dx,dy for relative motion or @length&lt;angle for polar entry. Coordinates start at the southwest corner. Type several complete commands separated by semicolons. Esc cancels a tool. F8 toggles Ortho. Ctrl+Z/Y undo or redo.</p><p>Rectangular closed rooms and LINE openings feed checks, quantities and the model. Assign a layer before drawing. Select an object to edit its points, text or dimension. Annotation dimensions are independent.</p>'+commands.map(k=>'<p><b>'+k.toUpperCase()+'</b> · '+esc(help[k])+'</p>').join(''))
+
+function manual(){guide(show)}
+$('how').onclick=manual
+$('samples').onclick=()=>{
+ show('Editable samples','<p>Each selection creates a separate study. Structural sizes are illustrative. The duplex shows two levels without connecting stair detailing.</p>'+['Lake Road residence','Courtyard duplex','Survey office','RCC frame'].map((v,i)=>'<button data-sample="'+i+'">'+v+'</button>').join(' '))
+ for(let b of dlg.querySelectorAll('[data-sample]'))b.onclick=async()=>{let k=uid();await put(example(+b.dataset.sample,k));await go(k)}
+}
+$('browse').onclick=()=>browser(d,records(d),show,i=>{
+ dlg.close();let e=d.entities[i];d.floor=e.floor;d.hidden=d.hidden.filter(k=>k!==e.layer);reset();picked=[i];props();fit()
+})
+$('plotSize').onclick=()=>{
+ if(j||d.town)return message('This parcel is set by the site survey.')
+ show('Site size','<p>Southwest corner is 0,0. Drawing geometry will keep its coordinates.</p><label>Width m<input type="number" id="pw"></label><label>Depth m<input type="number" id="ph"></label><button id="setSite">Apply boundary</button>')
+ $('setSite').onclick=()=>{try{
+ const size=[num($('pw').value,true),num($('ph').value,true)]
+ need(Math.max(...size)<=10000,'Maximum site extent is 10 km.')
+ if(change(()=>{d.site=box([0,0],size)})){dlg.close();fit()}
+ }catch(e){message(e.message)}}
+}
+$('gridlines').onclick=()=>{
+ show('Structural grids','<p>Enter 2–30 comma-separated coordinates on each axis in metres. Lines and labels are placed on Grids on this floor.</p><label>X axes<input id="axesX" value="0,4,8"></label><label>Y axes<input id="axesY" value="0,5,10"></label><button id="axesAdd">Add grid</button><p id="gridErr"></p>')
+ $('axesAdd').onclick=()=>{try{
+ let axis=['axesX','axesY'].map(k=>$(k).value.split(',').map(x=>num(x)).sort((a,b)=>a-b))
+ need(axis.every(q=>q.length>1&&q.length<=30&&new Set(q).size===q.length),'Use distinct coordinates.')
+ change(()=>{d.layers.Grids='#768aa4'
+ axis.forEach((seq,i)=>seq.forEach((v,n)=>{let p=[axis[1-i][0],axis[1-i].at(-1)].map(t=>i?[t,v]:[v,t])
+ let opt={floor:d.floor,layer:'Grids',text:(i?'Y':'X')+(n+1)}
+ d.entities.push(create('line',p,opt),create('text',[p[0]],opt))}))});dlg.close()
+ }catch(e){$('gridErr').textContent=e.message}}
 }
 let symbol=null
+$('parts').onclick=library
 function library(){
- show('Insert a component','<p>Set actual dimensions, then pick the insertion point. Doors and windows use a second point for orientation. Column geometry is for drafting only.</p><label>Component<select id="sym">'+opt(['Door','Window','Stair','Column','Table','Bed','Sofa'])+'</select></label><label>Length (m)<input id="bw" type="number" value="0.9"></label><label>Depth (m)<input id="bh" type="number" value="0.6"></label><button id="place">Place</button>')
- $('place').onclick=()=>{try{symbol={kind:$('sym').value,w:num($('bw').value,true),h:num($('bh').value,true)};dlg.close();begin('insert')}catch{message('Positive dimensions are required.')}}
+ show('Components','<p>Dimensions in metres. Structure and MEP components show geometry only. Opening heights use BOQ settings.</p><label>Type<select id="sym">'+opt(Object.keys(parts))+'</select></label><div class="ruleFields">'+[['bw','Length'],['bh','Depth'],['bz','Height'],['baseZ','Level offset'],['ox','X position'],['oy','Y position']].map(([k,t])=>'<label>'+t+'<input type="number" step="any" id="'+k+'"></label>').join('')+'</div><label>Finish<select id="finishPart">'+opt(Object.keys(finishes))+'</select></label><button id="place">Place with cursor</button> <button id="exact">Insert at X,Y</button><p id="partMsg"></p>')
+ $('sym').onchange=()=>{
+ let a=parts[$('sym').value]
+ for(let [k,v] of Object.entries({bw:a.x,bh:a.y,bz:a.z,baseZ:a.base}))$(k).value=v
+ $('bh').disabled=$('exact').disabled=a.shape==='line'
+ $('baseZ').disabled=$('bz').disabled=!a.z
+ $('finishPart').value=a.group==='Structure'?'Concrete':a.group==='MEP'?'Porcelain':a.role==='Window'||$('sym').value==='Glass door'?'Glass':a.shape==='seat'?'Fabric':'Timber'
+ }
+ $('sym').onchange()
+ for(let k of ['place','exact'])$(k).onclick=()=>{try{
+ let material=$('finishPart').value
+ symbol={kind:$('sym').value,w:num($('bw').value,true),h:num($('bh').value),z:num($('bz').value),base:num($('baseZ').value),material,color:finishes[material]}
+ if(k==='exact'){
+ let a=[num($('ox').value),num($('oy').value)]
+ if(change(()=>insert([a])))dlg.close();else $('partMsg').textContent=$('prompt').textContent
+ }else{dlg.close();begin('insert')}
+ }catch(e){$('partMsg').textContent=e.message}}
 }
-function insert(p){
- let {kind,w,h}=symbol,[a,b]=p
- if(['Door','Window'].includes(kind)){d.entities.push(create('line',[a,add(a,mul(unit(sub(b,a)),w))],{floor:d.floor,layer:'Openings',role:kind}));return}
- let e=create('rectangle',[a,add(a,[w,h])],{floor:d.floor,layer:d.layer,role:roles.includes(kind)?kind:'Furniture'})
- if(e.role==='Furniture'){d.entities.push({k:'block',name:kind,role:'Furniture',children:[e,create('line',[add(a,[0,h*.72]),add(a,[w,h*.72])],{floor:d.floor,layer:d.layer})],floor:d.floor,layer:d.layer,p:[]})}
- else d.entities.push(e)
-}
-
+function insert(p){d.entities.push(buildPart(d,symbol,p))}
 function begin(k){
  if(k==='select'){reset();return}
  if(groups.Draw.split(' ').includes(k)||['measure','pan','insert'].includes(k))picked=[]
@@ -199,6 +262,12 @@ function complete(args){
 function parse(str){
  if(!str.trim()){complete([]);return}
  let a=str.trim().split(/\s+/),k=a[0].toLowerCase()
+ if(k==='polygon'){
+ need(a.length===4,'POLYGON sides x,y radius')
+ let n=num(a[1]),q=a[2].split(',').map(t=>num(t)*units[d.units]),r=num(a[3],true)*units[d.units]
+ need(q.length===2&&Number.isInteger(n)&&n>=3&&n<=128,'Use 3–128 sides and a centre.')
+ change(()=>d.entities.push(create('polyline',Array.from({length:n+1},(_,i)=>add(q,polar(2*Math.PI*(i%n)/n,r))),{floor:d.floor,layer:d.layer,role:'Outline'})));return
+ }
  if(k==='?')return manual()
  if(k==='undo'||k==='redo'||k==='fit'||k==='save')return $(k).click()
  if(k==='use'){let v=roles.find(r=>r.toLowerCase()===a.slice(1).join(' ').toLowerCase());need(v,'Unknown use.');toolRole=v;reset();return}
@@ -225,7 +294,7 @@ function accept(q){
  props();draw();tip(picked.length+' selected. Select a modification or edit Properties.');return
  }
  pending.push(q)
- let count=command==='insert'?(['Door','Window'].includes(symbol.kind)?2:1):['trace','calibrate'].includes(command)?2:numeric[command]
+ let count=command==='insert'?(parts[symbol.kind].shape==='line'?2:1):['trace','calibrate'].includes(command)?2:numeric[command]
  if(count===pending.length){
  if(['text','rotate','scale','calibrate'].includes(command)){tip('Type '+({text:'label text',rotate:'degrees',scale:'scale factor',calibrate:'the known length in '+d.units})[command]+' and press Enter.');$('cmd').focus()}
  else complete([])}
@@ -303,7 +372,7 @@ function notes(){
 function revisionLog(){
  show('Saved submissions',d.rev.map((x,i)=>'<div class="card">R'+(i+1)+' · '+esc(x.status)+' · '+x.score+'%<p>'+esc(x.feedback)+'</p><button data-rev="'+i+'">Compare in pink</button> <button data-restore="'+i+'">Restore geometry</button></div>').join('')||'Submit a version to start the revision log.')
  for(let e of dlg.querySelectorAll('[data-rev]'))e.onclick=()=>{ghost=d.rev[+e.dataset.rev].entities;dlg.close();draw();tip('Pink = prior submission. Compare again to hide.')}
- for(let e of dlg.querySelectorAll('[data-restore]'))e.onclick=()=>{dlg.close();change(()=>d.entities=clone(d.rev[+e.dataset.restore].entities));fit()}
+ for(let e of dlg.querySelectorAll('[data-restore]'))e.onclick=()=>{dlg.close();change(()=>{let v=d.rev[+e.dataset.restore];Object.assign(d,clone(v.settings||{}));d.entities=clone(v.entities)});fit()}
 }
 $('compare').onclick=()=>{if(ghost.length){ghost=[];draw()}else revisionLog()}
 function submission(){
@@ -323,11 +392,11 @@ function submission(){
  }}
  if(d.town&&!r.issues.length&&!records(d).some(isRoom)){feedback='Draw at least one rectangular room and select its use.';r.status='INCOMPLETE DRAWING'}
  if(!j&&!d.town&&issues.length===0)r.status='Drawing check complete'
- d.status=r.status;d.score=r.score
- if(j&&r.status.startsWith('APPROVED')){d.awarded=Math.max(d.awarded||0,r.score);d.finished=Date.now()}
- d.rev.push({source:d.source,entities:clone(d.entities),status:r.status,feedback,issues:clone(issues),score:r.score,time:Date.now()})
+ d.status=r.status;d.score=r.score;if(j)d.rating=satisfaction(r,elapsed,due,r.status.startsWith('APPROVED'))
+ if(j&&r.status.startsWith('APPROVED')){d.awarded=Math.max(d.awarded||0,r.score);d.bestRating=Math.max(d.bestRating||0,d.rating);d.finished=Date.now()}
+ d.rev.push({settings:clone({rates:d.rates,rules:d.rules||{},layers:d.layers,layer:d.layer,hidden:d.hidden,screenRate:d.screenRate||18000,spec:d.spec||''}),rating:d.rating,source:d.source,entities:clone(d.entities),status:r.status,feedback,issues:clone(issues),score:r.score,time:Date.now()})
  notes();draw();save()
- show('Senior desk · revision '+d.rev.length,'<h3>'+esc(r.status)+'</h3><p>'+esc(feedback)+'</p><div class="notice">'+r.passed+' / '+r.checks+' automated checks · '+r.score+'%'+(j?' · '+elapsed+' / '+due+' min · '+(d.practice?'Practice contract':d.awarded?'Fee earned ₹'+j.fee:'Fee pending'):'')+'</div>'+
+ show('Senior desk · revision '+d.rev.length,'<h3>'+esc(r.status)+'</h3><p>'+esc(feedback)+'</p><div class="notice">'+r.passed+' / '+r.checks+' automated checks · '+r.score+'%'+(j?' · Client '+d.rating+'/100 (70 checks, 15 on time, 15 approval) · '+elapsed+' / '+due+' min · '+(d.practice?'Practice contract':d.awarded?'Fee earned ₹'+j.fee:'Fee pending'):'')+'</div>'+
  (j?'<p>Area allowance ₹'+Math.round(r.estimate).toLocaleString('en-IN')+' at ₹'+(d.screenRate||18000)+'/m². A preliminary exercise estimate, separate from the detailed BOQ.</p>':'')+
  issues.map(x=>'<p class="warning">'+esc(x.text)+'</p>').join('')+
  '<p class="compact">Automated educational review. Check architectural adequacy, accessibility and structural safety independently.</p><button id="revise">Return to drawing</button>'+
@@ -343,15 +412,17 @@ function submission(){
  localStorage.setItem(key,JSON.stringify(o));await save();location.href='town.html?mission='+m+'&plot='+i}
 }
 $('submit').onclick=submission
+$('rules').onclick=()=>editRules(d,show,r=>{dlg.close();change(()=>{d.rules=r})})
 function boq(){
- let q=quantities(d),fields={height:'Wall height m',thick:'Wall thickness m',door:'Door height m',window:'Window height m',sill:'Window sill m',slab:'Slab thickness m',foundationRun:'Trench length m',trench:'Trench width m',depth:'Trench depth m',bricks:'Bricks per m³',labour:'Labour days'}
+ let q=quantities(d),fields={height:'Wall height m',thick:'Wall thickness m',door:'Door height m',window:'Window height m',sill:'Window sill m',slab:'Slab thickness m',foundationRun:'Trench length m',trench:'Trench width m',depth:'Trench depth m',bricks:'Units per m³',labour:'Labour days'}
  let amount=v=>v==null?'Input needed':fmt(v),rate=k=>'<input data-rate="'+k+'" type="number" min="0" step="any" value="'+esc(d.rates[k]??'')+'">'
  let rows=q.rows.map(([k,u,v,f,m])=>'<tr><td>'+k+'<div class="compact">'+f+'</div></td><td>'+amount(v)+' '+u+'</td><td>'+rate(k)+'</td><td>'+(m==null?'—':Math.round(m))+'</td></tr>').join('')
- show('Quantity take-off','<p>Plot '+amount(q.plot)+' m² · built-up proxy '+amount(q.gross)+' m² · carpet proxy '+amount(q.net)+' m² · wall axes '+fmt(q.L)+' m · bricks '+amount(q.bricks)+'</p><p class="compact">Room rectangles use centreline dimensions. Shared walls count once. Quantities exclude intersections, waste, structural checks and unmodelled work. Enter independent local rates, excluding labour. Blank rows are excluded.</p>'+
+ show('Quantity take-off','<p>Plot '+amount(q.plot)+' m² · built-up proxy '+amount(q.gross)+' m² · carpet proxy '+amount(q.net)+' m² · wall axes '+fmt(q.L)+' m · masonry units '+amount(q.bricks)+'</p><p class="compact">Room rectangles use centreline dimensions. Shared walls count once. Quantities exclude intersections, waste, structural checks and unmodelled work. Enter independent local rates, excluding labour. Blank rows are excluded.</p>'+
  (!q.valid?'<p class="warning">Overlapping or narrow rooms. Resolve geometry before relying on quantities.</p>':'')+
- '<details open><summary>Measurements & specifications</summary>'+Object.entries(fields).map(([k,label])=>'<label>'+label+rate(k)+'</label>').join('')+'<label>Specifications<input id="spec" value="'+esc(d.spec)+'"></label><label>Allowance ₹/m²<input id="allow" type="number" value="'+(d.screenRate||18000)+'"></label></details><table><tr><th>Work</th><th>Quantity</th><th>₹ / unit</th><th>₹</th></tr>'+rows+'</table><h3>Priced subtotal ₹'+Math.round(q.subtotal).toLocaleString('en-IN')+' · '+q.priced+' of '+q.rows.length+' items</h3><p>Missing items prevent a complete construction quote.</p><button id="compute" class="gold">Update estimate</button> <button id="csv">Export current BOQ</button>')
+ '<details open><summary>Measurements & specifications</summary><label>Wall material<select id="masonryChoice">'+opt(['Brick','Block'],d.rates.blockwork?'Block':'Brick')+'</select></label>'+Object.entries(fields).map(([k,label])=>'<label>'+label+rate(k)+'</label>').join('')+'<label>Specifications<input id="spec" value="'+esc(d.spec)+'"></label><label>Allowance ₹/m²<input id="allow" type="number" value="'+(d.screenRate||18000)+'"></label></details><table><tr><th>Work</th><th>Quantity</th><th>₹ / unit</th><th>₹</th></tr>'+rows+'</table><h3>Priced subtotal ₹'+Math.round(q.subtotal).toLocaleString('en-IN')+' · '+q.priced+' of '+q.rows.length+' items</h3><p>Missing items prevent a complete construction quote.</p><button id="compute" class="gold">Update estimate</button> <button id="csv">Export current BOQ</button>')
  $('compute').onclick=()=>{try{let rates={};for(let el of dlg.querySelectorAll('[data-rate]'))if(el.value)rates[el.dataset.rate]=num(el.value,true)
- let allowance=num($('allow').value,true);d.rates=rates;d.spec=$('spec').value;if(allowance!==(d.screenRate||18000))d.status='Draft';d.screenRate=allowance;project();save();boq()}catch(e){message(e.message)}}
+ let allowance=num($('allow').value,true);rates.blockwork=$('masonryChoice').value==='Block';let label=$('spec').value;if(!!d.rates.blockwork!==rates.blockwork){let k=rates.blockwork?'Masonry':'Blockwork';delete rates[k]}change(()=>{d.rates=rates;d.spec=label;d.screenRate=allowance});boq()}catch(e){message(e.message)}}
+ for(let el of dlg.querySelectorAll('input,select'))el.oninput=()=>{$('csv').disabled=true}
  $('csv').onclick=()=>download('quantities.csv','Item,Unit,Quantity,Rate INR,Cost INR,Basis\n'+q.rows.map(([k,u,v,f,m])=>[k,u,v,d.rates[k],m,f].join(',')).join('\n'),'text/csv')
 }
 $('boq').onclick=boq
@@ -369,7 +440,9 @@ $('file').onchange=async()=>{
  try{
  need(file.size<16*1024*1024,'Import a file under 16 MB.')
  if(/\.json$/i.test(file.name)){
- let data=JSON.parse(await file.text()),k=uid(),x=newDoc(k,String(data.name||'Imported').slice(0,80))
+ let data=JSON.parse(await file.text()),k=uid()
+ if(data.format==='ICM30'){await put(unpack(data,k));return go(k)}
+ let x=newDoc(k,String(data.name||'Imported').slice(0,80))
  need(data.format==='ICM26'&&data.entities.length<=5000,'Choose an ICM drawing backup.')
  x.units=Object.hasOwn(units,data.units)?data.units:'m'
  for(let e of data.entities){
@@ -397,7 +470,7 @@ $('export').onclick=()=>{
  for(let b of dlg.querySelectorAll('[data-out]'))b.onclick=async()=>{
  try{
  let io=await import('./io.mjs'),k=b.dataset.out,name=d.code+'.'+k.toLowerCase()
- if(k==='JSON')return download(name,JSON.stringify({format:'ICM26',name:d.name,units:d.units,entities:flat(d.entities)}),'application/json')
+ if(k==='JSON')return download(name,pack(d),'application/json')
  if(k==='DXF')return download(name,io.dxf(d),'application/dxf')
  let sheet=io.sheet(d,$('paper').value,+$('ratio').value||0,$('sheetTitle').value)
  if(k==='SVG')return download(name,sheet.out,'image/svg+xml')
@@ -409,8 +482,8 @@ $('export').onclick=()=>{
 function project(){
  let el=$('clientCard')
  if(!j){let spaces=records(d).filter(isRoom)
- el.innerHTML='<small>'+esc(d.name)+'</small>'+(d.training?'<h3>Lake Road residence</h3><p>30 × 50 ft · Furnished study</p><p>Try the kitchen east wall. Enter 0.3 m and press Move wall. Compare the room areas, then undo in 2D.</p>':'')+spaces.map(e=>'<div class="spread"><span>'+esc(e.role)+'</span><b>'+area(e).toFixed(2)+' m²</b></div>').join('')+'<p>Room area · '+spaces.reduce((a,e)=>a+area(e),0).toFixed(2)+' m²</p>';return}
- let spaces=records(d),gross=spaces.filter(isRoom).reduce((v,e)=>v+area(e),0),estimate=gross*(d.screenRate||18000)/1e5
+ el.innerHTML='<small>'+esc(d.name)+'</small>'+(d.training?'<h3>Lake Road residence</h3><p>30 × 50 ft · Furnished study</p><p>Try the kitchen east wall. Enter 0.3 m and press Move wall. Compare the room areas, then undo in 2D.</p>':'')+spaces.map(e=>'<div class="spread"><span>'+esc(e.role)+'</span><b>'+area(e).toFixed(2)+' m²</b></div>').join('')+'<p>Room area · '+spaces.reduce((a,e)=>a+area(e),0).toFixed(2)+' m²</p>'+(d.mode==='Exam'?'':inspection(d));return}
+ let spaces=records(d),gross=spaces.filter(isRoom).reduce((v,e)=>v+area(e),0),estimate=Math.max(gross*(d.screenRate||18000),quantities(d).subtotal)/1e5
  let msg=d.request?d.generated?'Please increase the '+d.request.role.toLowerCase()+' to '+fmt(d.request.target)+' m².':'Can we enlarge the kitchen without shrinking the bedrooms?':j.story
  let items=Object.entries(j.req).map(([role,[n,a,b]])=>{
  let count=spaces.filter(e=>e.role===role&&(!b?(a?e.k==='line'&&dist(...e.p)>=a-1e-6:true):rect(e)&&Math.min(bbox(e.p).w,bbox(e.p).h)>=a-1e-6&&Math.max(bbox(e.p).w,bbox(e.p).h)>=b-1e-6)).length
@@ -422,8 +495,9 @@ function project(){
  }
  el.innerHTML='<small>CAREER &nbsp; / &nbsp; '+(j.n===21?'CONTRACT':'PROJECT '+String(j.n).padStart(2,'0'))+'</small><h3>'+esc(j.title)+'</h3><p>'+esc(j.place)+' · '+(j.n===4?'30 × 50 ft':j.w+' × '+j.h+' m')+'</p><details '+(d.request?'open':'')+'><summary>'+esc(j.client)+'</summary>'+esc(msg)+'</details>'+
  (d.mode==='Exam'?'':'<details open><summary>Design review · sizes</summary><div class="criteria">'+items+'</div></details>')+
- (j.verified||!gross&&![2,3,4,5,13,14,15,21].includes(j.n)?'<p>Brief budget ₹'+j.budget+'L</p>':'<b class="'+(estimate>j.budget?'error':'')+'">Area budget &nbsp; ₹'+estimate.toFixed(2)+'L / ₹'+j.budget+'L</b><progress max="'+j.budget+'" value="'+estimate+'"></progress><small>'+gross.toFixed(2)+' m² × ₹'+(d.screenRate||18000)+'/m²</small>')+
+ (j.verified||!gross&&![2,3,4,5,13,14,15,21].includes(j.n)?'<p>Brief budget ₹'+j.budget+'L</p>':'<b class="'+(estimate>j.budget?'error':'')+'">Budget screen &nbsp; ₹'+estimate.toFixed(2)+'L / ₹'+j.budget+'L</b><progress max="'+j.budget+'" value="'+estimate+'"></progress><small>'+gross.toFixed(2)+' m² × ₹'+(d.screenRate||18000)+'/m² or priced subtotal, whichever is higher</small>')+
  '<button class="gold" id="checkPlan">'+(d.rev.length?'Submit revision':'Send to senior')+'</button>'
+ if(d.mode!=='Exam')el.insertAdjacentHTML('beforeend',inspection(d))
  $('checkPlan').onclick=submission
 }
 $('model').onclick=async()=>{
@@ -432,6 +506,16 @@ $('model').onclick=async()=>{
  viewer(d,(title,body,wide)=>{
  show('ICM   /   CAD Design Studio', '<div class="modelGrid">'+body+'<aside id="modelReview">'+$('clientCard').innerHTML.replace('id="checkPlan"','id="checkModel"')+'</aside></div>',wide)
  $('close').textContent='2D Plan'
+ $('screen').insertAdjacentHTML('beforebegin','<div class="draftRail">'+['Select','Line','Wall','Door','Window','Column','Dimension','Undo','Redo'].map(k=>'<button title="Back to plan · '+k+'" data-draft="'+k+'">'+k+'</button>').join('')+'</div>')
+ for(let b of dlg.querySelectorAll('[data-draft]')){
+ const k=b.dataset.draft
+ b.disabled=['Undo','Redo'].includes(k)&&$(k.toLowerCase()).disabled
+ b.onclick=()=>{dlg.addEventListener('close',()=>{
+ if(['Undo','Redo'].includes(k))return $(k.toLowerCase()).click()
+ reset();toolRole=['Wall','Window','Door','Column'].includes(k)?k:'Outline'
+ begin(k==='Column'?'rectangle':['Wall','Window','Door'].includes(k)?'line':k.toLowerCase())
+ },{once:true});dlg.close()}
+ }
  if($('checkModel'))$('checkModel').onclick=()=>{dlg.addEventListener('close',submission,{once:true});dlg.close()}
  },entities=>{
  if(change(()=>{d.entities=entities})){

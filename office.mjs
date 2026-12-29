@@ -1,5 +1,5 @@
 import {box,fmt} from './geometry.mjs'
-export const roles=['Outline','Room','Bedroom','Accessible bedroom','Living','Dining','Kitchen','Toilet','Stair','Parking','Door','Window','Hall','Shop','Classroom','Office','Courtyard','Tank','Road','Drain','Solar','Column','Beam','Footing','Rebar','Furniture','Wall','Site','Section','Elevation','Pipe','Electrical']
+export const roles=['Outline','Room','Bedroom','Accessible bedroom','Living','Dining','Kitchen','Toilet','Stair','Parking','Door','Window','Hall','Shop','Classroom','Office','Courtyard','Tank','Road','Drain','Solar','Column','Beam','Footing','Rebar','Furniture','Wall','Site','Section','Elevation','Pipe','Electrical','Fixture','Slab']
 export const roomTypes=['Room','Bedroom','Accessible bedroom','Living','Dining','Kitchen','Toilet','Stair','Hall','Shop','Classroom','Office','Tank']
 export const titles=['CAD Trainee','Junior Drafting Engineer','Civil CAD Designer','Structural Drafting Specialist','Senior Design Engineer','Design Consultancy Owner']
 // Scenario figures are training constraints, not design specifications.

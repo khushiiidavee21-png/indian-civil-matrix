@@ -123,5 +123,6 @@ export function audit(s){
  if(b.east)add('East bank',east+' / '+b.east,east>=b.east,'Span the river and connect housing east of column M.',id(12,5))
  if(s.l>=17)add('Bridge closure',redundant?'Pass':'At risk',redundant,'Connect a second bridge to the road network on both banks.')
  add('Tender cost','₹'+cost(s)+'L',cost(s)<=b.budget,'Reduce road length or revise facilities.')
- return {g,net,checks,flow,cap,depth,closed,route,stranded,traffic,ratio,peak,C,drained,up,households,ok:checks.every(v=>v.ok)}
+ const service={planned:lots("home").length*20,water:active("water").length*100,sewer:active("sewer").length*120,green:lots("park").length*.25,park:covered("park",200),school:covered("school",350)}
+ return {service,g,net,checks,flow,cap,depth,closed,route,stranded,traffic,ratio,peak,C,drained,up,households,ok:checks.every(v=>v.ok)}
 }
