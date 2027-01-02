@@ -1,0 +1,23 @@
+/* Approved four-workspace home. Calculator modules and subject routing remain unchanged. */
+.home .brand .mark44{display:inline-block;color:var(--title);font:850 clamp(34px,4vw,52px)/.92 system-ui,sans-serif;letter-spacing:-.065em;padding:0 1px 9px;position:relative;margin-right:14px}
+.mark44:before{content:"";position:absolute;left:0;right:0;bottom:1px;height:5px;background:linear-gradient(90deg,#d99a44 0 33.33%,#264667 33.33% 66.66%,#428752 66.66%)}
+.mark44:after{content:"";position:absolute;right:-15px;top:1px;bottom:1px;width:1px;background:var(--line)}
+.home .top nav{gap:clamp(8px,1.25vw,20px)}
+.home .brand{font-size:clamp(23px,2.03vw,32px);letter-spacing:-.04em}
+.home .hero41{min-height:290px;padding:24px 0 85px}
+.home .hero41 .panorama41{object-position:center 58%}
+.home .hero41:after{background:linear-gradient(180deg,#faf8f4db,#faf8f4a0 44%,#faf8f405 84%)}
+html[data-theme=dark] .home .hero41:after{background:linear-gradient(180deg,#21191eea,#21191e91 50%,#21191e05 85%)}
+.home .hero41 .subtitle39{font-weight:650;color:var(--title)}
+.home .studio41{gap:14px;margin-top:17px;margin-bottom:21px}
+.home .studio-card41{min-height:175px}
+.home .studio-copy41{gap:9px;z-index:1}
+.home .studio-copy41 h2{font-size:clamp(25px,2.4vw,36px);max-width:350px}
+.home .studio-copy41 p{font-size:clamp(11px,1.1vw,15px);margin:0;color:var(--title);font-weight:600}
+.home .calc44 img{object-position:64% 56%}
+.home .lab44 img{object-position:50% 55%}
+.home .studio-card41.cad41 img{width:65%}
+.home .studio-card41:after{background:linear-gradient(90deg,var(--paper) 0%,var(--paper) 23%,color-mix(in srgb,var(--paper) 94%,transparent) 35%,color-mix(in srgb,var(--paper) 35%,transparent) 58%,transparent 76%)}
+@media(max-width:1120px){.home .brand{font-size:24px}.home .studio-card41{min-height:166px}}
+@media(max-width:900px){.home .hero41{min-height:239px;padding:18px 0 62px}.home .studio-card41{min-height:155px}.home .studio-copy41 h2{font-size:25px}.home .top nav{justify-content:flex-start;flex-wrap:wrap;column-gap:14px}}
+@media(max-width:600px){.home .brand{font-size:20px}.home .brand .mark44{font-size:34px;margin-right:8px;padding-bottom:7px}.mark44:before{height:4px}.mark44:after{right:-9px}.home .hero41{min-height:0;padding:15px 0 42px}.home .studio41{gap:9px;margin-top:11px;margin-bottom:16px}.home .studio-card41{min-height:0}.home .studio-card41:after{display:none}.home .studio-card41.cad41 img{width:100%}.home .studio-copy41 h2{font-size:clamp(17px,4.5vw,22px)}.home .studio-copy41{gap:7px}.home .studio-copy41 p{font-size:10px}}
