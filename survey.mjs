@@ -17,16 +17,16 @@ export function survey(canvas){
  let p=lo[i].map((v,r)=>v+(lo[j][r]-v)*k/4+(hi[i][r]-v)*m)
  line([p,[p[0],p[1]-height*scale*.14]],'#264252',Math.max(.7,b*scale*.22))}
  }
- poly(hi,roof,'#26383b40',.5)
+ poly(hi,roof,'#26383b40',.5);if(!view.top&&height>.12){let p=hi[0],q=hi[1];line([p,q],'#fff7d6a0',Math.max(.5,scale*.015))}
  }
  function tree(x,y,z,r,seed){
  let [u,v]=proj(x,y,z),k=r*scale
  if(k<1)return
  c.fillStyle='#142d2840';c.beginPath();c.ellipse(u+k*.48,v,k*1.32,k*.54,-.28,0,7);c.fill()
  line([[u,v],[u,v-1.5*k]],'#524331',Math.max(k*.15,.5))
- let tone=[[62,97,57],[95,118,54],[39,86,69],[109,128,63]][Math.floor(rnd(seed)*4)]
+ let tone=[[58,88,45],[92,112,53],[45,80,61],[114,125,65]][Math.floor(rnd(seed)*4)]
  dot(u,v-k,k*.91,color(tone,.67));dot(u-k*.26,v-1.24*k,k*.74,color(tone,1.1))
- for(let j=0;j<5;j++)dot(u+k*(rnd(seed+j)-.7),v-k*(1+rnd(seed+j+33)),k*.42,color(tone,.8+.43*rnd(seed+j+7)))
+ for(let j=0;j<9;j++)dot(u+k*(rnd(seed+j)-.65),v-k*(.86+rnd(seed+j+33)*.72),k*(.19+.23*rnd(seed+j+9)),color(tone,.68+.52*rnd(seed+j+7)))
  }
  function ribbon(x,y,i,dx,dy,r,hue){
  let start=proj(x,y,(river(i)?102:elevation(i))),j=i+dx+dy*16,end=proj(x+dx*.5,y+dy*.5,((river(i)?102:elevation(i))+(river(j)?102:elevation(j)))/2)
@@ -34,7 +34,7 @@ export function survey(canvas){
  let edge=(p,n)=>p.map((v,k)=>v+n*diff[k])
  poly([edge(start,-1),edge(start,1),edge(end,1),edge(end,-1)],hue)
  line([edge(start,-.9),edge(end,-.9)],'#eee2b3',.7);line([edge(start,.9),edge(end,.9)],'#eee2b3',.7)
- if(scale>28){c.setLineDash([scale*.08,scale*.06]);line([start,end],'#ffefc7',.85);c.setLineDash([])}
+ if(scale>18){c.setLineDash([scale*.095,scale*.065]);line([start,end],'#e3dfd0',Math.max(.65,scale*.023));c.setLineDash([])}
  }
  function terrain(i){
  let x=X(i),y=Y(i),k=a.g[i],b=elevation(i)
@@ -48,7 +48,7 @@ export function survey(canvas){
  for(let j=1;j<10;j++){
  let h=(i%5===2?j:10-j)/10,v=i%3
  line([lerp(p[v],p[v+1],h),lerp(p[(v+3)%4],p[(v+2)%4],h)],j%2?'#4f64241a':'#fffac91b',scale*.03)}
- for(let j=0;j<10;j++){let [u,v]=lerp(lerp(p[0],p[1],rnd(i+j)),lerp(p[3],p[2],rnd(i+j)),rnd(i+100*j));dot(u,v,scale*.011,'#3e522847')}
+ for(let j=0;j<(view.quality==='Low'?10:28);j++){let [u,v]=lerp(lerp(p[0],p[1],rnd(i+j)),lerp(p[3],p[2],rnd(i+j)),rnd(i+100*j));dot(u,v,scale*(.009+.011*rnd(i+j+91)),j%3===0?'#ebe0b549':'#3e52283b')}
  }else{
  for(let j=0;j<8;j++){
  let u=11.54+rnd(i*7+j)*.89,v=y+rnd(i+j)-.5
@@ -130,8 +130,8 @@ export function survey(canvas){
  co=Math.cos(angle);si=Math.sin(angle);tilt=top?1:.69;vertical=top?0:.058
  scale=Math.min((w-32)/(Math.abs(co)*16+Math.abs(si)*12),(h-54)/((Math.abs(si)*16+Math.abs(co)*12)*tilt+1))*v.zoom
  proj=(x,y,z)=>[w/2+v.pan[0]+scale*((x-7.5)*co-(y-5.5)*si),h/2+v.pan[1]+scale*(((x-7.5)*si+(y-5.5)*co)*tilt-(z-104)*vertical)]
- let base=c.createLinearGradient(0,0,0,h);base.addColorStop(0,'#cbd9d4');base.addColorStop(1,'#a0b5b2');c.fillStyle=base;c.fillRect(0,0,w,h)
- for(let x=0;x<w;x+=36)for(let y=0;y<h;y+=36)dot(x,y,.72,'#41625e46')
+ let base=c.createLinearGradient(0,0,0,h);base.addColorStop(0,'#e0e2d9');base.addColorStop(1,'#b2bdb4');c.fillStyle=base;c.fillRect(0,0,w,h)
+ if(top)for(let x=0;x<w;x+=36)for(let y=0;y<h;y+=36)dot(x,y,.72,'#41625e46')
  function corner(x,y){
  let r=0,n=0;for(let u of [x-1,x])for(let v of [y-1,y])if(u>=0&&u<16&&v>=0&&v<12){n++;r+=elevation(id(u,v))}
  return proj(x-.5,y-.5,x===12||x===13?100:r/n)

@@ -1,5 +1,5 @@
 import {brief,init,build,cost,audit,tools,address,dip,clinic,out,footprint,grade,elevation,road,near,river,id,X,Y,use,gate} from './city.mjs'
-import {survey} from './survey.mjs'
+import {survey} from './survey.mjs?v=42'
 import {townSuggestion} from './town-guide40.mjs'
 const $=i=>document.getElementById(i),level=Number(new URLSearchParams(location.search).get('mission')),l=Number.isInteger(level)&&level>=0&&level<=20?level:1
 const file='icm.mahi.2.'+l,b=brief(l),canvas=$('map'),map=survey(canvas),dialog=$('modal')
@@ -10,7 +10,7 @@ for(let k of ['slots','best','last'])if(!db[k]||typeof db[k]!=='object')db[k]={}
 if(!['Low','Medium','High'].includes(db.quality))db.quality='Medium'
 if(!s||!s.plots||!Array.isArray(s.pipes)||s.l!==l){if(s){try{localStorage.setItem(file+'.recovery',JSON.stringify(s))}catch{}}s=init(l)}
 let r=audit(s),recommendation
-let view={designs:get("icm.cad.parcels."+l)||{},turn:0,pan:[0,0],zoom:1,top:true,layer:s.tested?'rain':'site',tool:'inspect',suggest:false,guideCells:[],quality:db.quality||'Medium'},undo=[],redo=[],down=null,hover=dip,drag=[],paused=false,ctx,clock=0,last=0,reporting=false
+let view={designs:get("icm.cad.parcels."+l)||{},turn:0,pan:[0,0],zoom:1,top:false,layer:s.tested?'rain':'site',tool:'inspect',suggest:false,guideCells:[],quality:db.quality||'Medium'},undo=[],redo=[],down=null,hover=dip,drag=[],paused=false,ctx,clock=0,last=0,reporting=false
 const palette=['#68868a','#6b6e69','#bb863a','#cbb8a1','#d08147','#ceaa59','#6fa546','#a65536','#4f90ad','#507270','#35c8c0','#c76a61']
 const layers={site:'Site',survey:'Contours',rain:'Monsoon',traffic:'Traffic'}
 function save(){
@@ -69,7 +69,7 @@ function refresh(){
 }
 function sync(){
  for(let v of $('layers').children)v.classList.toggle('on',v.dataset.k===view.layer)
- $('plan').textContent=view.top?'3D':'2D';$('north').firstElementChild.style.transform='rotate('+(view.top?0:view.turn*90-24)+'deg)'
+ $('plan').textContent=view.top?'3D site':'2D plan';$('view42').textContent=view.top?'Survey plan':'Interactive site model';$('north').firstElementChild.style.transform='rotate('+(view.top?0:view.turn*90-24)+'deg)'
  status();redraw()
 }
 function setLayer(k){view.layer=k;sync()}
