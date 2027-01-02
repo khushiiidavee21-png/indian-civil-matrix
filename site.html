@@ -1,0 +1,88 @@
+<!doctype html><html lang="en-IN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site register · Indian Civil Matrix</title><link rel="icon" href="mark.svg">
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f7f4ef;color:#2c2930;font:15px/1.5 system-ui}header{background:#50182d;color:#fff8ec}nav,main{max-width:1160px;margin:auto;padding:18px 4%}nav,section>div,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav a{color:inherit;text-decoration:none;font-weight:600;display:flex;align-items:center;gap:10px}main{padding-bottom:55px}h1,h2{font:normal clamp(31px,5vw,48px) Georgia,serif;color:#591d34;margin:0}h2{font-size:26px}p{margin:8px 0 16px;color:#635962}section{border:1px solid #e3d9ce;border-radius:14px;padding:20px;background:#fffefa;margin-top:18px}label{display:grid;gap:5px;font-size:13px;color:#66555a;flex:1;min-width:0}input,select,button{font:inherit;min-width:0;width:100%;border:1px solid #d4c9bf;border-radius:7px;padding:10px;background:#fff;color:#29242b}button{width:auto;cursor:pointer;background:#782947;color:white;border-color:transparent;font-weight:600}button:hover{background:#54172b}button:disabled{opacity:.5;cursor:default}button.drop{color:#7d2943;background:#fae9e7;font-size:12px}.entry{border-top:1px solid #eee3d9;padding:13px 0;align-items:end;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:9px}.entry label:first-child{grid-column:span 2}.entry output{grid-column:1/-1;color:#176559;font-size:14px}.entry output.bad,#warning{color:#9b2525}#totals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#totals div{padding:16px;background:#f0e4d9;border-radius:10px}#totals strong{display:block;font-size:clamp(18px,3vw,28px);overflow-wrap:anywhere}#totals div:last-child{background:#174f48;color:white}small{letter-spacing:.04em}#log .entry{grid-template-columns:repeat(6,minmax(0,1fr))}#log label:last-of-type{grid-column:span 3}input:invalid{border-color:#b33142}#warning{margin-top:10px}footer{color:#705865;margin-top:25px}
+@media(max-width:740px){.entry,#log .entry{grid-template-columns:repeat(2,minmax(0,1fr))}#log label:last-of-type{grid-column:span 2}section{padding:14px}#totals{grid-template-columns:1fr;gap:6px}#totals div{display:flex;align-items:center;justify-content:space-between;padding:10px;gap:8px}.tools label,section>div:not(.entry) label{min-width:130px}section:first-of-type label:first-child{flex-basis:100%}}
+@media print{body,header{background:white;color:black}button,nav small,#state,.tools select,.tools+h1+p{display:none!important}h1{font-size:26px}section:last-of-type{break-inside:avoid}body{font-size:12px}main,nav{padding:5px}section{border:none;padding:4px}.entry,#log .entry{grid-template-columns:repeat(5,1fr);break-inside:avoid}.entry input,select{display:none}label:after{content:attr(data-print);color:black;overflow-wrap:anywhere}.entry label:first-child{grid-column:span 1}#totals div:last-child{background:white;color:black}#totals{grid-template-columns:repeat(3,1fr)}h2{break-after:avoid}input{display:none}}
+</style>
+<header><nav><a href="index.html"><img src="mark.svg" width="36" alt="">Indian Civil Matrix</a><small>FIELD TOOLS &nbsp; / &nbsp; 01</small></nav></header>
+<main><div class="tools"><h1>Site register</h1><span id="state"></span></div>
+<p>Record measured work, prepare a steel schedule and check the amount due. Saved on this browser only.</p>
+<div class="tools"><select id="projects" style="max-width:260px" aria-label="Saved projects"></select><button id="add">New project</button><button id="demo">Try a sample</button><button id="print">Print / Save PDF</button></div>
+<section><div><label>Project<input id="name" maxlength="80" required></label><label>Client<input id="client" maxlength="80"></label><label>Bill reference<input id="ref"></label><label>Bill date<input id="date" type="date" required></label></div></section>
+<section><div><h2>01 &nbsp; Measured work</h2><button data-add="work">+ Work item</button></div><p>Enter cumulative quantities to date. Unit rate = material + labour + other direct costs, plus markup on those costs. All rates in ₹ per unit.</p><div id="work" style="display:block"></div></section>
+<section><div><h2>02 &nbsp; Bar bending schedule</h2><button data-add="bars">+ Bar mark</button></div><p>Use verified detailing dimensions. Cutting length = straight lengths + additions − deductions. Theoretical steel mass uses 7,850 kg/m³. No automatic lap or hook assumptions.</p><div id="bars" style="display:block"></div><b id="steel"></b><p>Steel is a separate quantity. Include it once as measured work if billed separately.</p></section>
+<section><div><h2>03 &nbsp; Daily site log</h2><button data-add="log">+ Entry</button></div><p>Record progress and site issues. Entries do not add charges to the bill.</p><div id="log" style="display:block"></div></section>
+<section><h2>04 &nbsp; Running bill</h2><p>Current gross less earlier gross value, then retention on the current increment. Excludes taxes, advances and other contract adjustments.</p><div><label>Previous gross ₹<input id="previous" type="number" min="0" step="any" required></label><label>Retention %<input id="retain" type="number" min="0" max="100" step="any" required></label></div><p id="summary"></p><div id="totals"></div><div role="alert" id="warning"></div></section>
+<footer>Preliminary worksheet · Verify measurements, rates and contract terms before certification. This is not a tax invoice.<br>Created by Khushi Dave</footer></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),key='icm.site.38',today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
+const fields=['name','client','ref','date','previous','retain']
+const schema={
+work:['Description','Unit','Executed qty','Material ₹','Labour ₹','Other ₹','Markup %'],
+bars:['Bar mark','Dia mm','Count','Straight mm','Add mm','Deduct mm'],
+log:['Activity','Date','Workers','Progress / issue']}
+const initial={work:['','m³','','','','0','0'],bars:['','','','','0','0'],log:['',today(),'','']}
+let docs=[],idx=0,writable=true
+try{docs=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(docs))throw Error()}catch{docs=[];writable=false}
+const money=n=>n.toLocaleString('en-IN',{style:'currency',currency:'INR'}),round=n=>Math.round((n+Number.EPSILON)*100)/100
+function row(k,values){
+ const el=document.createElement('div');el.className='entry'
+ schema[k].forEach((label,i)=>{
+ let l=document.createElement('label'),a=document.createElement('input')
+ l.textContent=label;a.type=(!i||k==='work'&&i===1||k==='log'&&i===3)?'text':k==='log'&&i===1?'date':'number'
+ if(a.type==='number'){a.min=0;a.step=(k==='bars'&&i===2||k==='log')?'1':'any'}
+ a.required=!(k==='log'&&i===3);a.value=values[i];l.append(a);el.append(l)
+ })
+ let b=document.createElement('button');b.textContent='Remove';b.className='drop';b.onclick=()=>{el.remove();compute()};el.append(b,document.createElement('output'));$(k).append(el)
+}
+function compute(){
+ const doc=docs[idx];let total=0,kg=0,fail=false,steelError=false
+ for(let id of fields){let a=$(id);doc[id]=a.value;if(!a.validity.valid||a.required&&!a.value.trim())fail=true}
+ for(let k in schema){
+ doc[k]=Array.from($(k).children,el=>{
+ let inputs=[...el.querySelectorAll('input')],v=inputs.map(a=>a.value),o=el.querySelector('output')
+ let [,a,b,c,d,e,f]=v.map(Number)
+ let err=inputs.some(x=>!x.validity.valid||x.required&&!x.value.trim())?'Complete the row using valid values.':''
+ let msg=''
+ if(k==='work'){
+ let rate=round((c+d+e)*(1+f/100)),price=round(b*rate)
+ if(!Number.isSafeInteger(Math.round(price*100))||!Number.isFinite(rate))err='Check quantity and unit costs.'
+ if(!err){total=round(total+price);msg='Unit rate '+money(rate)+' × '+b+' '+v[1]+' = '+money(price)}
+ }
+ if(k==='bars'){
+ let cut=c+d-e,mass=b*cut/1000*Math.PI*(a/2000)**2*7850
+ if(!(a>0&&Number.isSafeInteger(b)&&b>0&&cut>0&&Number.isFinite(mass)))err='Enter a positive diameter, whole count and positive cutting length.'
+ if(!err){kg+=mass;msg='Cut '+Number(cut.toFixed(3))+' mm each · '+(b*cut/1000).toFixed(3)+' m total · '+mass.toFixed(3)+' kg'}else steelError=true
+ }
+ if(err)fail=true;o.textContent=err||msg;o.className=err?'bad':'';return v
+ })
+ }
+ for(let a of document.querySelectorAll('label input'))a.parentElement.dataset.print=a.value
+ $('steel').textContent=steelError?'Check bar marks.':'Steel total · '+kg.toFixed(3)+' kg'
+ let due=round(total-Number(doc.previous)),hold=round(due*Number(doc.retain)/100)
+ $('warning').textContent=fail?'Complete highlighted fields before printing.':due<0?'Previous gross exceeds work to date. Reconcile earlier bills.':!doc.work.length?'No measured work entered. No bill calculated.':''
+ let blocked=!!$('warning').textContent;$('print').disabled=fail||due<0||!doc.work.length&&!doc.log.length&&!doc.bars.length
+ $('summary').textContent=blocked?'':'Current increment '+money(due)+' · Retention '+money(hold)
+ $('totals').innerHTML=blocked?'':['Gross to date','Earlier gross','Net this bill'].map((x,i)=>'<div>'+x+'<strong>'+money([total,+doc.previous,round(due-hold)][i])+'</strong></div>').join('')
+ $('projects').options[idx].textContent=doc.name||'Untitled'
+ try{if(!writable)throw Error();localStorage.setItem(key,JSON.stringify(docs));$('state').textContent='Saved on device'}catch{$('state').textContent='Storage unavailable · changes not saved'}
+}
+function openDoc(i){
+ idx=i;let doc=docs[i];$('projects').replaceChildren(...docs.map((x,j)=>new Option(x.name,j)));$('projects').value=i
+ fields.forEach(k=>$(k).value=doc[k])
+ for(let k in schema){$(k).replaceChildren();doc[k].forEach(a=>row(k,a))}
+ compute()
+}
+function add(sample){
+ let doc={name:sample?'Example · Banswara residence':'Project '+(docs.length+1),client:'',ref:'',date:today(),previous:'0',retain:'0',work:[],bars:[],log:[]}
+ if(sample)Object.assign(doc,{work:[['Slab concrete','m³','12','4400','900','200','10']],bars:[['B1 bottom','16','6','5000','300','40']],log:[['Slab preparation',today(),'8','Review reinforcement before pour']],previous:'20000',retain:'5'})
+ docs.push(doc);openDoc(docs.length-1)
+}
+$('projects').onchange=e=>openDoc(+e.target.value)
+document.oninput=e=>{if(e.target.tagName==='INPUT')compute()}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{row(b.dataset.add,initial[b.dataset.add]);compute()})
+$('add').onclick=()=>add(false);$('demo').onclick=()=>add(true);$('print').onclick=()=>window.print()
+if(docs.length)openDoc(docs.length-1);else add(false)
+</script></html>

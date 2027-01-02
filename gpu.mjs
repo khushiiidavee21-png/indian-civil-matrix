@@ -16,7 +16,7 @@ export function orbitPass(){
  void main(){
  vec3 p=position-eye;
  float d=dot(p.xy,angles.xy);
- vec3 c=vec3(dot(p.xy,vec2(-angles.y,angles.x)),angles.z*p.z-angles.w*d,angles.z*d+angles.w*p.z);
+ vec3 c=vec3(dot(p.xy,vec2(angles.y,-angles.x)),angles.z*p.z-angles.w*d,angles.z*d+angles.w*p.z);
  float n=.035;
  float z=mix(((farZ+n)*c.z-2.*farZ*n)/(farZ-n),2.*c.z/farZ-1.,ortho);
  gl_Position=vec4(c.xy*gain,z,mix(c.z,1.,ortho));

@@ -156,7 +156,8 @@ function props(){
  '<details><summary>Layers & survey</summary>'+Object.keys(d.layers).map((k,i)=>'<label><input type="checkbox" data-vis="'+i+'" '+(d.hidden.includes(k)?'':'checked')+'>'+esc(k)+'<input type="color" data-col="'+i+'" value="'+esc(d.layers[k])+'"></label>').join('')+(j?'<label>Contours<input id="contour" type="checkbox" '+(d.contours?'checked':'')+'></label>':'')+'</details>'+
  (e?'<h3>'+e.k+' · '+esc(e.layer)+'</h3>'+e.p.map((q,i)=>'<label>P'+(i+1)+'<input id="q'+i+'" value="'+q.map(x=>fmt(x/u)).join(',')+'"></label>').join('')+(e.r?'<label>Radius<input id="radius" value="'+fmt(e.r/u)+'"></label>':'')+(e.text?'<label>Text<input id="labelText" value="'+esc(e.text)+'"></label>':'')+(e.k==='dimension'?'<label>Offset<input id="offset" value="'+fmt(e.offset/u)+'"></label>':'')+
  (e.closed?'<p>Area '+fmt(polygonArea(e.p))+' m²</p>':'')+
- (e.material?'<label>Material<select id="matEdit">'+opt(Object.keys(finishes),e.material)+'</select></label>':'')+
+ (parts[e.name]?.shape==='lamp'?'<label>Light <input type="checkbox" id="lit36" '+(e.power===0?'':'checked')+'></label><label>Brightness %<input type="number" min="1" max="100" id="lux36" value="'+(e.power||80)+'"></label><label>Tone<select id="tone36">'+opt(['Warm','Neutral','Cool'],e.tone)+'</select></label><small>Use Night to preview the effect. Illustrative lighting only.</small>':'')+
+ (e.material?'<label>Material<select id="matEdit">'+opt(Object.keys(finishes),e.material)+'</select></label><label>Colour<input type="color" id="paint36" value="'+esc(e.color)+'"></label>':'')+
  (e.height?'<label>Height m<input id="editZ" value="'+e.height+'"></label><label>Level offset m<input id="editBase" value="'+e.base+'"></label>'+(e.layer==='Structure'?'<label>Load note kN<input id="loadNote" value="'+(e.load??'')+'"></label>':''):'')+
  (rect(e)&&e.role==='Stair'?'<label>Risers · set height in BOQ<input type="number" id="risers" min="2" max="60" value="'+(e.steps||'')+'"></label>':'')+'<label>Bar Ø mm<input id="dia" value="'+(e.dia||'')+'"></label><button id="apply">Apply properties</button> '+(rect(e)?'<button id="autoDim">Add dimensions</button>':''):'')+
  (ref?'<div class="row"><button id="calibrate">Calibrate</button><button id="refMove">Move trace</button><button id="clearRef">Clear trace</button></div>':'')+
@@ -174,12 +175,14 @@ function props(){
  for(let el of $('props').querySelectorAll('[data-vis]'))el.onchange=()=>{let k=Object.keys(d.layers)[+el.dataset.vis];d.hidden=el.checked?d.hidden.filter(x=>x!==k):[...d.hidden,k];reset();save()}
  for(let el of $('props').querySelectorAll('[data-col]'))el.onchange=()=>{d.layers[Object.keys(d.layers)[+el.dataset.col]]=el.value;draw();save()}
  if(e){
+ if($('paint36'))$('matEdit').onchange=()=>{$('paint36').value=finishes[$('matEdit').value]}
  $('apply').onclick=()=>change(()=>{
  let pts=e.p.map((_,i)=>{let xy=$('q'+i).value.split(',');need(xy.length===2,'Enter x,y.');return xy.map(x=>num(x)*u)})
  if(e.r)e.r=num($('radius').value,true)*u
  if(e.k==='arc')for(let i of [1,2])pts[i]=add(pts[0],mul(unit(sub(pts[i],pts[0])),e.r))
  e.p=pts;e.layer=$('layer').value;if(e.text)e.text=$('labelText').value;if(e.k==='dimension')e.offset=num($('offset').value)*u
- if($('matEdit')){e.material=$('matEdit').value;e.color=finishes[e.material]}
+ if($('lit36')){let power=num($('lux36').value,true);need(power<=100,'Maximum brightness is 100%.');e.power=$('lit36').checked?power:0;e.tone=$('tone36').value}
+ if($('matEdit')){e.material=$('matEdit').value;e.color=$('paint36')?.value||finishes[e.material]}
  if($('editZ')){e.height=num($('editZ').value,true);e.base=num($('editBase').value);need(e.height<50&&Math.abs(e.base)<50,'Use component heights and offsets below 50 m.')}
  if($('loadNote')){if($('loadNote').value)e.load=num($('loadNote').value);else delete e.load}
  if($('risers')){
@@ -196,7 +199,7 @@ function props(){
 function manual(){guide(show)}
 $('how').onclick=manual
 $('samples').onclick=()=>{
- show('Editable samples','<p>Each selection creates a separate study. Structural sizes are illustrative. The duplex shows two levels without connecting stair detailing.</p>'+['Lake Road residence','Courtyard duplex','Survey office','RCC frame'].map((v,i)=>'<button data-sample="'+i+'">'+v+'</button>').join(' '))
+ show('Editable samples','<p>Open an independent editable drawing. Use 2D Plan to change room dimensions, 3D to inspect the model and Elevations to review the outside. All examples are architectural or drafting studies, not approved construction designs.</p><div class="sample39">'+[['Lake Road residence','Single-storey 2BHK · parking, kitchen and furnishings'],['Courtyard duplex','G+1 · connected stair and upper landing, bedrooms and furnished kitchen'],['Survey consultancy office','Reception, drafting desks, meeting and records rooms'],['RCC frame','Illustrative footings, columns, beams and slab'],['Signature Residence','Khushi Dave · G+2 with terrace garden and walk-through']].map(([v,desc],i)=>'<button data-sample="'+i+'"><strong>'+v+'</strong><small>'+desc+'</small><span>Open editable model ↗</span></button>').join('')+'</div>')
  for(let b of dlg.querySelectorAll('[data-sample]'))b.onclick=async()=>{let k=uid();await put(example(+b.dataset.sample,k));await go(k)}
 }
 $('browse').onclick=()=>browser(d,records(d),show,i=>{
@@ -561,12 +564,12 @@ function putPart(q){
 function ribbon(){
  const tabs={Architecture:['Wall','Room','Bedroom','Living','Kitchen','Toilet','Door','Window','Stair','Parking'],Furniture:[],Structure:['Grids','Beam','Rebar'],MEP:['Pipe','Electrical'],Modify:groups.Modify.split(' '),Draft:[...groups.Draw.split(' '),...groups.Organise.split(' ')],View:['Fit','Pan','3D Site','Schedules','BOQ']}
  $('bar').insertAdjacentHTML('beforebegin','<div id="disciplines">'+Object.keys(tabs).map(k=>'<button>'+k+'</button>').join('')+'</div><div id="actions31"></div>')
- $('tools').insertAdjacentHTML('beforebegin','<aside id="dock"><div class="dockTitle">Project browser</div><div id="levels31"></div><div class="dockTitle">Component library</div><input id="findPart" type="search" placeholder="Search all 50 types" aria-label="Find components"><p id="hint31">Click then place, or drag into plan</p><div id="catalogue"></div></aside>')
+ $('tools').insertAdjacentHTML('beforebegin','<aside id="dock"><div class="dockTitle">Project browser</div><div id="levels31"></div><div class="dockTitle">Component library</div><input id="findPart" type="search" placeholder="Search lights, sofa, plants…" aria-label="Find components"><p id="hint31">Click then place, or drag into plan</p><div id="catalogue"></div></aside>')
  const route={Fit:'fit',Pan:'pan','3D Site':'model',Schedules:'browse',BOQ:'boq',Grids:'gridlines'}
  let group='Furniture',cache={}
  function catalogue(){
  let term=$('findPart').value.trim().toLowerCase()
- let names=Object.keys(parts).filter(k=>term?k.toLowerCase().includes(term):group==='Architecture'?['Plan','Openings'].includes(parts[k].group):group===parts[k].group)
+ let names=Object.keys(parts).filter(k=>term?(k+' '+parts[k].group+(parts[k].shape==='lamp'?' lights lighting lamps':'')).toLowerCase().includes(term):group==='Architecture'?['Plan','Openings'].includes(parts[k].group):group===parts[k].group)
  $('catalogue').innerHTML=names.map(k=>'<button draggable="true" data-part="'+k+'"><canvas width="144" height="94"></canvas><strong>'+k+'</strong><span>'+parts[k].x+' m'+(parts[k].y?' × '+parts[k].y:'')+'</span></button>').join('')||'<small>No matching components</small>'
  for(let b of $('catalogue').children){
  let k=b.dataset.part;if(!k)continue
@@ -629,7 +632,7 @@ async function mini(model,home){
  if(!ctx){msg.textContent='Preview unavailable. Use 2D Plan.';return}
  const {scene,render,qualityLevel}=await import('./model.mjs')
  const {sunMap}=await import('./light.mjs')
- let view34=-1,angle=home?2.63:1.9,zoom=1,drag=null,timer,raf,dirty=true,items,midpoint,size
+ let dark36=false,view34=-1,angle=home?2.71:1.9,zoom=1,drag=null,timer,raf,dirty=true,sun37=null,items,midpoint,size
  function paint(fast=false){
  if(!home&&$('split32').hidden)return
  let level=res.value==='Auto'?qualityLevel():res.value
@@ -638,33 +641,36 @@ async function mini(model,home){
  const floor=home?Math.max(-1,view34):model.floor
  const elevation=home&&view34===-2
  if(dirty){
- items=scene(model,{stage:20,floor,H,T:v.thick||.15,W:v.window||1.2,S:v.sill??.9,D:v.door||2.1,roof:floor<0,cutaway:floor>=0,detail:level!=='Low'})
+ sun37=null;items=scene(model,{stage:20,floor,H,T:v.thick||.15,W:v.window||1.2,S:v.sill??.9,D:v.door||2.1,roof:floor<0,cutaway:floor>=0,detail:level!=='Low'})
  const pts=records(model).filter(e=>(floor<0||e.floor===floor)&&['Wall','Room','Bedroom','Accessible bedroom','Kitchen','Dining','Stair','Living','Parking','Toilet','Hall','Shop','Office','Classroom','Tank','Furniture','Slab','Column','Beam','Fixture','Footing'].includes(e.role)).flatMap(e=>e.p)
  need(pts.length,'Draw a room on this floor first.')
  let b=bbox(pts);midpoint=b.o;size=Math.max(b.w,b.h,3);dirty=false
  }
  let ratio=Math.max(.62,Math.min(2,canvas.clientWidth/Math.max(1,canvas.clientHeight)))
- let width=fast?220:Math.min(canvas.clientWidth*(devicePixelRatio||1),({Low:home?510:340,Medium:home?860:520,High:home?1180:740})[level])
- canvas.width=Math.max(1,width);canvas.height=Math.max(1,Math.round(width/ratio))
- let pitch=elevation?0:floor<0?-.43:-1.04,r=size*6,detail=!fast&&level!=='Low'&&(home||level==='High')
- render(ctx,items,{exterior:home&&floor<0,yaw:angle,pitch,eye:[midpoint[0]-r*Math.cos(angle)*Math.cos(pitch),midpoint[1]-r*Math.sin(angle)*Math.cos(pitch),(floor<0?H:floor*H+1)-r*Math.sin(pitch)],ortho:true,size:(elevation?Math.max(9.5,12.5/ratio):size*(floor<0?Math.max(1.04,1.32/ratio):1.24))/zoom,cut:-Infinity,H,detail,light:detail?sunMap(items,512):null})
+ let width=fast?Math.min(320,canvas.clientWidth):Math.min(canvas.clientWidth*(devicePixelRatio||1),({Low:home?510:340,Medium:home?860:520,High:home?1180:740})[level])
+ const cw=Math.max(1,Math.round(width)),ch=Math.max(1,Math.round(width/ratio))
+ if(canvas.width!==cw)canvas.width=cw
+ if(canvas.height!==ch)canvas.height=ch
+ let pitch=elevation?0:floor<0?-.36:-1.04,r=size*6,detail=!fast&&level!=='Low'&&(home||level==='High')
+ render(ctx,items,{night:dark36,moving:fast,exterior:home&&floor<0,yaw:angle,pitch,eye:[midpoint[0]-r*Math.cos(angle)*Math.cos(pitch),midpoint[1]-r*Math.sin(angle)*Math.cos(pitch),(floor<0?1.78*H:floor*H+1)-r*Math.sin(pitch)],ortho:true,size:(elevation?Math.max(15,14/ratio):size*(floor<0?Math.max(1.08,1.2/ratio):1.24))/zoom,cut:-Infinity,H,detail,light:detail&&!dark36?(sun37??=sunMap(items,512)):null})
  msg.textContent=(elevation?'East elevation':home?'Drag to orbit':'Live · F'+model.floor)+'  /  '+(level==='Low'?'Lite':level)
  }catch(err){ctx.clearRect(0,0,canvas.width,canvas.height);msg.textContent=model.entities.length?err.message:'Choose Architecture → Room, then pick two corners.'}
  }
  function queue(){clearTimeout(timer);if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint(true)});timer=setTimeout(()=>paint(),180)}
  refreshSite=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(()=>paint(),90)}
  canvas.onpointerdown=e=>{if(home&&view34===-2)return;drag=e.clientX;canvas.setPointerCapture(e.pointerId)}
- canvas.onpointermove=e=>{if(drag==null)return;angle+=(e.clientX-drag)*.012;drag=e.clientX;queue()}
+ canvas.onpointermove=e=>{if(drag==null)return;angle-=(e.clientX-drag)*.012;drag=e.clientX;queue()}
  canvas.onlostpointercapture=()=>{drag=null}
  $('bigger32').onclick=()=>{zoom=Math.min(4,zoom*1.18);queue()}
  $('smaller32').onclick=()=>{zoom=Math.max(.4,zoom/1.18);queue()}
  res.onchange=()=>{try{localStorage.setItem('icm.quality32',res.value)}catch{}refreshSite()}
  if(home){
+ $('night36').onclick=()=>{dark36=!dark36;$('night36').textContent=dark36?'Day view':'Night view';refreshSite()}
  const choices=document.querySelectorAll('[data-f34]')
  for(let b of choices)b.onclick=()=>{
  view34=+b.dataset.f34
  for(let el of choices)el.setAttribute('aria-pressed',String(el===b))
- angle=view34===-2?Math.PI:view34===-1?2.63:1.9
+ angle=view34===-2?Math.PI:view34===-1?2.71:1.9
  zoom=1;refreshSite()
  }
  }
@@ -675,17 +681,19 @@ function stage32(){
  return '<canvas id="live32" aria-label="Interactive building preview"></canvas><div id="float32"><span id="notice32">Preparing model…</span>'+qualityMenu()+'<button id="smaller32" aria-label="Zoom out">−</button><button id="bigger32" aria-label="Zoom in">+</button></div>'
 }
 async function master32(){
- $('office').insertAdjacentHTML('afterbegin','<section id="showcase32"><div class="site32">'+stage32()+'</div><div id="story32"><small>ICM &nbsp; / &nbsp; FEATURED DESIGN</small><h2>The Signature Residence</h2><p>G + 1 · Three bedrooms · Library · Mandir · Two balconies</p><div class="author32">Designed by Khushi Dave<small>Founder, Indian Civil Matrix</small></div><div id="floors34"><button data-f34="-1" aria-pressed="true">Exterior</button><button data-f34="-2">East elevation</button><button data-f34="0">Ground floor</button><button data-f34="1">First floor</button></div><button id="walk32">Explore Residence ↗</button><button id="copy32">Edit a Copy</button><button id="blank32">Create New Project</button></div></section>')
+ $('office').insertAdjacentHTML('afterbegin','<section id="showcase32"><div class="site32">'+stage32()+'</div><div id="story32"><small>ICM &nbsp; / &nbsp; FEATURED DESIGN</small><h2>The Signature Residence</h2><p>G + 2 · Four bedrooms · Design office · Rooftop garden</p><div class="author32">Designed by Khushi Dave<small>Founder, Indian Civil Matrix</small></div><div id="floors34"><button data-f34="-1" aria-pressed="true">Exterior</button><button data-f34="-2">East elevation</button><button data-f34="0">Ground floor</button><button data-f34="1">First floor</button><button data-f34="2">Second floor</button><button data-f34="3">Terrace</button></div><button id="night36">Night view</button><button id="walk32">Explore Residence ↗</button><button id="copy32">Edit a Copy</button><button id="blank32">Create New Project</button></div></section>')
  $('blank32').onclick=$('free').onclick
  const {signature}=await import('./residence.mjs')
  const house=signature('master')
  $('walk32').onclick=async()=>{try{
  const {viewer}=await import('./model.mjs')
- viewer(house,(title,body)=>show('The Signature Residence · Designed by Khushi Dave','<div class="modelGrid">'+body+'<aside id="modelReview"><h3>Signature Residence</h3><p>Designed by Khushi Dave</p><p>Founder, Indian Civil Matrix</p><p>Read-only tour. Choose Walk for interiors or Cutaway for the plan.</p><button id="tourCopy">Edit a Copy</button></aside></div>',true))
+ viewer(house,(title,body)=>show('The Signature Residence · Designed by Khushi Dave','<div class="modelGrid">'+body+'<aside id="modelReview"><h3>Signature Residence</h3><p>Designed by Khushi Dave</p><p>Founder, Indian Civil Matrix</p><p>Concept tour. Switch floors to inspect interiors. Slabs, posts, roof garden and stairs require structural design.</p><button id="tourCopy">Edit a Copy</button></aside></div>',true))
  const chosen=+document.querySelector('[data-f34][aria-pressed="true"]').dataset.f34
  if(chosen>=0)$('fl').value=chosen
  else $('camera').value=chosen===-2?'East elevation':'Isometric'
  $('camera').dispatchEvent(new Event('change'))
+ if(chosen<0)$('roof')?.click()
+ if($('night36').textContent==='Day view')$('night').click()
  $('tourCopy').onclick=$('copy32').onclick
  }catch(e){message(e.message)}}
  $('copy32').onclick=async()=>{
@@ -715,6 +723,23 @@ function split32(){
  $('dual32').onclick=()=>toggle($('split32').hidden)
  $('plan').onclick=()=>toggle(false)
  toggle(true)
+}
+
+import {savedCalculations,dossier} from './workspace.mjs'
+$('boq').insertAdjacentHTML('beforebegin','<button id="project36">Project workspace</button>')
+$('project36').onclick=function project(){
+ const all=new Map([...(d.linked36||[]),...savedCalculations()].map(x=>[x.id,x]))
+ const rows=[...all.values()]
+ show('Project workspace','<div class="row"><button id="link36">Save selection</button><button id="rates36">Edit BOQ</button><button id="print36">Print / Save PDF</button></div><p>Select calculator records saved in this browser. Copies stay in this local drawing until detached. Save selection before printing.</p>'+
+ (rows.length?rows.map((x,i)=>'<label><input type="checkbox" data-link36="'+i+'" '+(d.linked36?.some(t=>t.id===x.id)?'checked':'')+'>'+esc(x.title||x.module)+' · '+esc(String(x.date).slice(0,10))+'</label>').join(''):'<p>Use Save in a calculator such as Design Lab, then reopen this workspace on the same website.</p>')+dossier(d),true)
+ $('link36').onclick=async()=>{d.linked36=[...dlg.querySelectorAll('[data-link36]:checked')].map(el=>rows[+el.dataset.link36]);await save();if(!persist)return message('Local saving unavailable.');project()}
+ $('rates36').onclick=boq
+ $('print36').onclick=()=>{
+ let win=window.open('','_blank')
+ if(!win)return message('Allow a new tab to print the project report.')
+ win.document.write('<!doctype html><meta charset="utf-8"><title>ICM Project Record</title><style>@page{size:A4;margin:16mm}body{font:14px/1.55 system-ui;color:#17313b;max-width:900px;margin:auto;overflow-wrap:anywhere}small{color:#805332}section,tr{break-inside:avoid}h3{border-top:2px solid #147366;padding-top:12px;break-after:avoid}svg,table{width:100%;height:auto}td,th{padding:6px;border-bottom:1px solid #ccc;text-align:left}</style>'+dossier(d))
+ win.document.close();win.focus();win.print()
+ }
 }
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./offline.js').catch(()=>{})

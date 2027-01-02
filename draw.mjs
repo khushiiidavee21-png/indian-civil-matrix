@@ -34,7 +34,18 @@ export function chart(d,{w,h,scale,origin,sel=[],error=[],ghost=[],draft=[],refe
  let [a,b]=p,n=perp(sub(b,a)),q=add(a,n)
  t+=stroke([a,q],c)+stroke(Array.from({length:17},(_,i)=>add(a,add(mul(sub(b,a),Math.cos(i*Math.PI/32)),mul(n,Math.sin(i*Math.PI/32))))),c,'none',1,'3 2')}
  if(e.closed&&labels&&e.role&&e.role!=='Outline'){
- let o=bbox(p).o;t+=text(o,e.name||e.role,c,11)+text(add(o,[0,-13/scale]),polygonArea(p).toFixed(2)+' m²',c,10)}
+ let b=bbox(p),o=b.o,name=e.name||e.role
+ if(e.height){
+ if(b.w*scale>name.length*6.2&&b.h*scale>18)t+=text(o,name,c,10)
+ else if(!print&&color)t+=text(o,name,c,11)
+ }else if(e.landing&&e.steps&&b.w>b.h){
+ for(let i=0;i<e.steps;i++){let x=b.a+e.landing+i*(b.w-2*e.landing)/(e.steps-1);t+=stroke([[x,b.b],[x,b.d]],c,'none',.65)}
+ t+=text([o[0],b.d-12/scale],'UP →',c,11)
+ }else{
+ let font=Math.min(12,b.w*scale/(.68*name.length))
+ if(font>=7)t+=text(o,name,c,font)
+ if(b.h*scale>34&&b.w*scale>65)t+=text(add(o,[0,-13/scale]),polygonArea(p).toFixed(2)+' m²',c,10)
+ }}
  return t
  }
  for(let e of ghost)if(e.floor===d.floor)out+=entity(e,'#df80ae')

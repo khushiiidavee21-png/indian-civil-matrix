@@ -1,2 +1,21 @@
 @media screen{html:root:not([data-theme=dark]){--bg:#faf8f4;--paper:#fffefa;--accent:#843b50;--muted:#716268;--line:#e8ded8;--soft:#f8e9e8;--ink:#30343b;--warm:#843b50}}
 #records dl{margin:8px 0 15px;display:grid;grid-template-columns:minmax(50px,1fr) minmax(0,2fr);gap:6px}#records dd{margin:0;overflow-wrap:anywhere}#records dt{font-weight:600;overflow-wrap:anywhere}#records .noteStep{border-left:3px solid var(--accent);padding:10px 14px;margin:15px 0;background:var(--paper)}#records .noteStep p{margin:6px 0}#records [hidden]{display:none!important}
+
+/* ICM V39: shared light theme; no changes to calculation or print rules. */
+@media screen{
+html:root:not([data-theme=dark]){--bg:#faf8f4;--paper:#fffefa;--accent:#843b50;--ink:#333039;--line:#ddd1c5;--muted:#6e6266;--nav:#562236}
+html:not([data-theme=dark]) body{background-color:#faf8f4;background-image:none}
+html:not([data-theme=dark]) header:has(.header-inner){background:#562236;border-bottom:1px solid #b58a49;box-shadow:none}
+html:not([data-theme=dark]) .header-inner .brand strong{font-family:Georgia,serif;color:#fffefa}
+html:not([data-theme=dark]) .header-inner .brand small,html:not([data-theme=dark]) .header-inner .credit small{color:#efdfda}
+html:not([data-theme=dark]) .main-nav{background:#fffefa;border-color:#ddd1c5;box-shadow:none}
+html:not([data-theme=dark]) .main-nav a{color:#562236}
+html:not([data-theme=dark]) .main-nav a[aria-current=page],html:not([data-theme=dark]) .primary{background:#843b50;color:#fffefa}
+html:not([data-theme=dark]) .main-nav a:not([aria-current=page]):hover{background:#f2e5e4;color:#562236}
+html:not([data-theme=dark]) .panel{border-color:#ddd1c5;box-shadow:none}
+html:not([data-theme=dark]) .panel-head{background:#fffefa;border-color:#ddd1c5}
+html:not([data-theme=dark]) .intro h1{color:#562236}
+html:not([data-theme=dark]) .intro.home-hero{background:#562236;color:#fffefa}
+html:not([data-theme=dark]) .intro.home-hero h1{color:#fffefa}
+input[type=number],table,output,.equation,.formula{font-variant-numeric:tabular-nums}
+}

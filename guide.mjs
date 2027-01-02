@@ -1,6 +1,9 @@
 import {help,aliases,commands} from './commands.mjs'
 import {esc} from './draw.mjs'
 const topics=[
+ ['Lighting and finishes','Search lighting in the component library. Place a fixture, select it, then set Light, brightness and tone in Properties. Apply and open 3D Site → Night. This is a colour preview, not a lighting design. Use a material or a custom colour.'],
+ ['Residence tour','Choose Exterior, East elevation or a level. Explore Residence → Walk to room jumps to a space. Use Walk F0 → F1 to follow an aligned stair. Drag to look around. Use WASD or the joystick and Open doors. Use Edit a Copy before changing anything.'],
+ ['Project workspace','Save a calculation from Design Lab in this browser. Return to a CAD drawing and open Project workspace. Select the records, Save selection and edit BOQ rates. Print / Save PDF combines plans and quantities with attached results. Snapshots do not recalculate after edits.'],
  ['Signature Residence and Live 3D','Explore Residence opens a read-only tour by Khushi Dave. Edit a Copy creates an independent drawing. Choose Designer to add your name to exported sheets. Live 3D refreshes after each supported edit. Drag the preview to orbit. Low is the Lite setting. Select 2D Plan to turn off the preview. Use 3D Site for walkthrough and section controls.'],
  ['Ribbon and placement','Open Furniture, Architecture, Structure or MEP. Search the left catalogue. Drag a card onto the drawing or click it and then pick a point. Door and window cards snap to the nearest valid wall. Use Components for custom widths. Change floors with F0–F5. Select 3D Site to inspect the model.'],
  ['Polygon','Type POLYGON 6 4,4 2 for a closed regular hexagon at 4,4 with radius 2. Use 3–128 sides and positive radius. Coordinates follow the current units.'],

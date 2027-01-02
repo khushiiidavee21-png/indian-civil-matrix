@@ -3,7 +3,9 @@ export const fields={east:'East setback (m)',west:'West setback (m)',north:'Nort
 export function flight(e,height){
  if(!rect(e)||!Number.isInteger(e.steps)||e.steps<2||e.steps>60||!(height>0))return null
  let a=bbox(e.p),n=e.steps
- return {n,rise:height/n,going:Math.max(a.w,a.h)/(n-1),width:Math.min(a.w,a.h),vertical:a.h>=a.w}
+ let landing=e.landing||0,run=Math.max(a.w,a.h)-2*landing
+ if(run<=0||landing<0)return null
+ return {n,landing,rise:height/n,going:run/(n-1),width:Math.min(a.w,a.h),vertical:a.h>=a.w}
 }
 export function planning(d,{es,rooms,walls,openings},test){
  const p=d.site,r=d.rules||{},v=d.rates||{},A=p?.length?polygonArea(p):null

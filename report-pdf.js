@@ -94,10 +94,10 @@ function solution(el,title,info){
 }
 function mark(ctx,x,y){
  ctx.save();ctx.translate(x,y);ctx.scale(.82,.82);
- ctx.fillStyle='#681d36';ctx.beginPath();ctx.roundRect(0,0,52,52,12);ctx.fill();
- ctx.fillStyle='#efb6a8';ctx.beginPath();ctx.arc(35,15,7,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#fff4df';ctx.lineWidth=2.1;ctx.lineJoin='round';
- ctx.stroke(new Path2D('M5 33h42M16 42V10h3v32M35 42V25h3v17M6 32l10-18m3 0 16 18M19 22l8 10M8 37h36'));ctx.restore();
+ ctx.fillStyle='#562236';ctx.beginPath();ctx.roundRect(0,0,52,52,9);ctx.fill();
+ ctx.strokeStyle='#fffefa';ctx.lineWidth=1.7;ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.stroke(new Path2D('M5 37Q14 33 25 35H47M5 37q8-1 14 4M25 42V9l2 1v32'));
+ ctx.lineWidth=.8;ctx.stroke(new Path2D('M25 11 6 35M25 15 12 35M25 19 17 35M25 23 21 35M27 11l20 24M27 15l15 20M27 19l10 16M27 23l5 12'));ctx.restore();
 }
 async function figure(el){
  if(el.tagName.toUpperCase()==='CANVAS')return el;

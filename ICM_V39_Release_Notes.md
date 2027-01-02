@@ -1,0 +1,24 @@
+# Indian Civil Matrix — V39 Premium Interface & CAD Studies
+Created by Khushi Dave · 2 January 2027
+
+## Install on GitHub Pages
+This is one cumulative, flat update from the V35 source snapshot; V36, V37 and V38 are included as needed. Keep your existing GitHub files. Extract the ZIP; upload all extracted files directly into the repository root (the same location as index.html), replacing matching filenames. Do not upload the ZIP itself or an extra containing folder. Commit once to the publishing branch. Check Actions / Pages after the commit finishes and hard-refresh the site. The archive does not publish anything automatically. Retain the original repository as a backup.
+
+## Changes
+- Original cable-stayed bridge illustration with technical sketch details, compressed WebP; responsive wine red / ivory homepage, new bridge wordmark and matching badge. Four individually drafted engineering diagrams: RCC section, strip footing, banked road curve and trapezoidal channel.
+- Functional search and calculator links; preserved question solver, 24 subject directory, favourites, recent work, saved records, formula/converter dialogs, PDF downloads, CAD and simulation links. Shared palette on the existing calculator pages. Existing dark mode retained. New official subtitle: Calculate. Design. Simulate. Build.
+- Cumulative prior updates include site register, calculator comparison and updated CAD environment. CAD sample library: Lake Road, furnished G+1 duplex with separate corridor and stair landings, survey consultancy office, conceptual RCC frame with footings and connected beams, G+2 Signature Residence by Khushi Dave with roof garden. Ground plinth and intermediate slabs are represented in 3D inspection; the top roof can still be hidden. Independent editable copies; portable ICM-CAD.html rebuilt.
+- All five existing simulations retained; explicit assignment and how-to-play steps, contextual guidance in the four field games, clearer Town Planning task. Existing mission physics and progress storage unchanged.
+- Updated offline cache version and new local assets. Game assets remain on-demand.
+
+## Verified in this workspace
+- 251 calculators across 24 subjects: one existing sample input/output set per calculator compared with V35; all sample numeric output structures and inputs identical. All full V38 result objects matched. One pre-existing V37 change to horizontal-curve explanation text accounts for the one changed full-result signature against V35. This is regression testing, not independent verification of every equation, clause, valid input range or design case.
+- 212 automated unit/regression checks passed.
+- All 251 calculator forms exercised using emulated DOM: sample input, normal calculation, invalid/empty/extreme first field, and reset (where provided). No failures or JS errors. Homepage search, View all 251, three direct popular calculator buttons, theme toggle, Hydraulics, and links passed.
+- All five sample models passed the available geometry/review checks and native pack/unpack model round-trip; the duplex stair flight and intermediate slab/roof toggle checked. Existing CAD tests exercised 25 commands, 89 library types, 100 offers, drawing review, BOQ, save/reopen, 3D and plan sync, import/export and supported model geometry. Portable CAD DOM tested at 390 and 1280 CSS-pixel viewport settings using emulated layout/canvas; Lite mode, component placement and undo, records, and model preview passed.
+- Existing test fixtures cleared 20 missions in each of Bridge, Earthquake, Dam, Construction and Town Planning (100 total); failure/repair and physical-model checks passed. All 84 non-city game level/sandbox scenes initialized and drew a canvas frame in emulation; Town Planning initialized.
+- PDF renderer produced and parsed a valid A4 PDF with the updated logo from a sample beam worksheet.
+- No missing local static links found by the link checker. Archive integrity and V35 overlay verified.
+
+## Limitations
+No live GitHub deployment or device testing was performed. A real browser binary was unavailable in this execution workspace; DOM and software canvas tests do not verify pixel-perfect visual layouts or actual phone performance. Test the new homepage on your laptop and Android after publishing. The bridge artwork is an original illustrative image, not a design drawing; four popular calculator diagrams are original sketches, other subjects retain existing category diagrams. Existing CAD is a geometry-based educational drafting simulator, not a full BIM authoring suite, certified structural analysis or construction drawing package. Existing numerical results were preserved, not independently recertified for professional construction. Game guidance is improved, but models and graphics remain simplified educational representations. No new backend or compulsory login.

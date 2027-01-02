@@ -119,6 +119,8 @@ $('rotate').onclick=()=>{view.top=false;view.turn=(view.turn+1)%4;sync()}
 $('fit').onclick=()=>{view.zoom=1;view.pan=[0,0];sync()}
 $('plan').onclick=()=>{view.top=!view.top;sync()}
 $('brief').onclick=intro
+$('brief').insertAdjacentHTML('afterend','<button id="help36">How to use</button>')
+$('help36').onclick=()=>modal('MAHI NAGAR','Plan a district','1. Inspect survey plots and follow the ambulance in the rain layer. 2. Restore a dry route to the clinic with drains or a bypass. 3. Add housing and services within the brief. Select an eligible site to design in CAD. 4. Run the storm and check the review before submitting.',[['Inspect rain',()=>{setLayer('rain');choose('inspect')}],['Return to plan']])
 function reset(scores){if(scores)delete db.best['city-'+l];undo=[];redo=[];s=init(l);view.pan=[0,0];view.zoom=1;view.layer='site';choose('inspect');refresh();note(next())}
 $('restart').onclick=()=>modal('START AGAIN','Discard this plan?','Your best score will be retained.',[['Restart',()=>reset(false)],['Cancel']])
 $('pause').onclick=()=>{paused=true;modal('PLAN SAVED','Paused','The site clock is stopped.',[['Resume']])}

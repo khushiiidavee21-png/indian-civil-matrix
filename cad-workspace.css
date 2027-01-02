@@ -96,3 +96,17 @@ dialog.fullview #modelReview{overflow-wrap:anywhere;min-width:0}
  #story32 h2{overflow-wrap:anywhere}
 }
 #story32 #floors34{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}#story32 #floors34 button{font:600 13px system-ui;padding:10px 2px;margin:0;min-width:0}#story32 #floors34 button[aria-pressed=true]{background:#f1d5a5;color:#182c35;border-color:#f1d5a5}
+.folio36{padding:18px;background:#fffaf2;color:#1a3441;overflow-wrap:anywhere;margin-top:16px}.folio36 :is(h2,h3,h4,p,td,th,small,b){color:#1a3441!important;background:transparent}.folio36 svg{max-width:100%;height:auto;background:white}.folio36 table{width:100%;font-size:13px;table-layout:fixed}.folio36 h3{border-top:1px solid #9c8064;padding-top:14px}
+#showcase32 .site32{background:#172b36}
+@media(max-width:760px){
+#showcase32 .site32{height:clamp(310px,92vw,460px)}
+#showcase32 #live32{height:calc(100% - 48px)}
+#showcase32 #float32{bottom:6px;flex-wrap:nowrap}
+#showcase32 #float32>*{padding:6px;min-height:35px}
+#showcase32 #float32 select{min-width:60px;width:82px}
+#showcase32 #float32 span{flex:1;font-size:11px}
+#showcase32 #float32 button{min-width:34px}
+#story32 .author32{margin:14px 0}
+}
+
+.sample39{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.sample39 button{display:flex;flex-direction:column;text-align:left;align-items:flex-start;gap:7px;padding:16px;white-space:normal;min-height:110px}.sample39 small{font-weight:400;line-height:1.4}.sample39 span{font-size:12px;color:inherit;opacity:.8}@media(max-width:520px){.sample39{grid-template-columns:1fr}}
