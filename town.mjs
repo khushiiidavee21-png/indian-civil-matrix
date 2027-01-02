@@ -1,5 +1,5 @@
 import {brief,init,build,cost,audit,tools,address,dip,clinic,out,footprint,grade,elevation,road,near,river,id,X,Y,use,gate} from './city.mjs'
-import {survey} from './survey.mjs?v=42'
+import {survey} from './survey.mjs?v=43'
 import {townSuggestion} from './town-guide40.mjs'
 const $=i=>document.getElementById(i),level=Number(new URLSearchParams(location.search).get('mission')),l=Number.isInteger(level)&&level>=0&&level<=20?level:1
 const file='icm.mahi.2.'+l,b=brief(l),canvas=$('map'),map=survey(canvas),dialog=$('modal')
@@ -57,6 +57,7 @@ function refresh(){
  view.guideCells=recommendation.plots
  
  $('budget').innerHTML='<div class="line"><strong>₹'+(cost(s)/100).toFixed(2)+' cr</strong><span>of '+(b.budget/100).toFixed(2)+' cr</span></div><progress value="'+cost(s)+'" max="'+b.budget+'"></progress>'
+ const passed=r.checks.filter(q=>q.ok).length;$('review43').textContent=passed+' / '+r.checks.length+' planning checks currently met';$('reviewBar43').max=r.checks.length;$('reviewBar43').value=passed;
  const c=r.service
  $('services').innerHTML='<p>Connected households '+r.households+' / '+c.planned+' planned</p><p>Capacity in households · water '+c.water+' · sewer '+c.sewer+'</p><p>Shortfall against planned homes · water '+Math.max(0,c.planned-c.water)+' · sewer '+Math.max(0,c.planned-c.sewer)+'</p><p>Parks '+c.green+' ha · '+c.park+' households within 200 m</p><p>School within 350 m · '+c.school+' households</p><small>Simulation capacities. Straight-line access for road-connected homes and facilities.</small>'
  $('results').replaceChildren()
@@ -69,7 +70,7 @@ function refresh(){
 }
 function sync(){
  for(let v of $('layers').children)v.classList.toggle('on',v.dataset.k===view.layer)
- $('plan').textContent=view.top?'3D site':'2D plan';$('view42').textContent=view.top?'Survey plan':'Interactive site model';$('north').firstElementChild.style.transform='rotate('+(view.top?0:view.turn*90-24)+'deg)'
+ $('plan').textContent=view.top?'3D site':'2D plan';$('view42').textContent=view.top?'Survey plan':'Interactive site model';$('north').firstElementChild.style.transform='rotate('+(view.top?0:view.turn*45-24)+'deg)'
  status();redraw()
 }
 function setLayer(k){view.layer=k;sync()}
@@ -128,7 +129,8 @@ $('undo').onclick=()=>{if(undo.length&&!reporting&&!paused){redo.push(s);s=undo.
 $('redo').onclick=()=>{if(redo.length&&!reporting&&!paused){undo.push(s);s=redo.pop();refresh();note('Plan edit restored.')}}
 function zoom(n){view.zoom=Math.max(.7,Math.min(3,view.zoom*n));sync()}
 $('plus').onclick=()=>zoom(1.22);$('minus').onclick=()=>zoom(.82)
-$('rotate').onclick=()=>{view.top=false;view.turn=(view.turn+1)%4;sync()}
+$('rotate').onclick=()=>{view.top=false;view.turn=(view.turn+1)%8;sync()}
+$('rotateLeft43').onclick=()=>{view.top=false;view.turn=(view.turn+7)%8;sync()}
 $('fit').onclick=()=>{view.zoom=1;view.pan=[0,0];sync()}
 $('plan').onclick=()=>{view.top=!view.top;sync()}
 $('brief').onclick=intro

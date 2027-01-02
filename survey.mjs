@@ -126,7 +126,7 @@ export function survey(canvas){
  let dpi=Math.min(devicePixelRatio,v.quality==='High'?2:v.quality==='Low'?1:1.6)
  canvas.width=cache.width=Math.round(w*dpi);canvas.height=cache.height=Math.round(h*dpi)
  c=cache.getContext('2d');c.scale(dpi,dpi)
- let top=v.top,angle=top?0:(v.turn*Math.PI/2-.42)
+ let top=v.top,angle=top?0:(v.turn*Math.PI/4-.42)
  co=Math.cos(angle);si=Math.sin(angle);tilt=top?1:.69;vertical=top?0:.058
  scale=Math.min((w-32)/(Math.abs(co)*16+Math.abs(si)*12),(h-54)/((Math.abs(si)*16+Math.abs(co)*12)*tilt+1))*v.zoom
  proj=(x,y,z)=>[w/2+v.pan[0]+scale*((x-7.5)*co-(y-5.5)*si),h/2+v.pan[1]+scale*(((x-7.5)*si+(y-5.5)*co)*tilt-(z-104)*vertical)]
