@@ -1,5 +1,6 @@
 import {brief,init,build,cost,audit,tools,address,dip,clinic,out,footprint,grade,elevation,road,near,river,id,X,Y,use,gate} from './city.mjs'
 import {survey} from './survey.mjs'
+import {townSuggestion} from './town-guide40.mjs'
 const $=i=>document.getElementById(i),level=Number(new URLSearchParams(location.search).get('mission')),l=Number.isInteger(level)&&level>=0&&level<=20?level:1
 const file='icm.mahi.2.'+l,b=brief(l),canvas=$('map'),map=survey(canvas),dialog=$('modal')
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
@@ -8,8 +9,8 @@ if(!db||typeof db!=='object')db={}
 for(let k of ['slots','best','last'])if(!db[k]||typeof db[k]!=='object')db[k]={}
 if(!['Low','Medium','High'].includes(db.quality))db.quality='Medium'
 if(!s||!s.plots||!Array.isArray(s.pipes)||s.l!==l){if(s){try{localStorage.setItem(file+'.recovery',JSON.stringify(s))}catch{}}s=init(l)}
-let r=audit(s)
-let view={designs:get("icm.cad.parcels."+l)||{},turn:0,pan:[0,0],zoom:1,top:false,layer:s.tested?'rain':'site',tool:'inspect',suggest:l===1,quality:db.quality||'Medium'},undo=[],redo=[],down=null,hover=dip,drag=[],paused=false,ctx,clock=0,last=0,reporting=false
+let r=audit(s),recommendation
+let view={designs:get("icm.cad.parcels."+l)||{},turn:0,pan:[0,0],zoom:1,top:true,layer:s.tested?'rain':'site',tool:'inspect',suggest:false,guideCells:[],quality:db.quality||'Medium'},undo=[],redo=[],down=null,hover=dip,drag=[],paused=false,ctx,clock=0,last=0,reporting=false
 const palette=['#68868a','#6b6e69','#bb863a','#cbb8a1','#d08147','#ceaa59','#6fa546','#a65536','#4f90ad','#507270','#35c8c0','#c76a61']
 const layers={site:'Site',survey:'Contours',rain:'Monsoon',traffic:'Traffic'}
 function save(){
@@ -50,7 +51,11 @@ function refresh(){
  r=audit(s);save()
  $('mission').textContent=l?'Mission '+l+' / 20':'Sandbox'
  $('title').textContent=b.name
- $('task').textContent=next()
+ recommendation=townSuggestion(s,r);$('task').textContent=next()
+ $('townHintTitle40').textContent=recommendation.title;$('townHintDetail40').textContent=recommendation.detail
+ $('townHintBtn40').textContent=recommendation.tool==='storm'?'Run monsoon test':recommendation.tool==='submit'?'Submit plan':'Highlight on plan'
+ view.guideCells=recommendation.plots
+ 
  $('budget').innerHTML='<div class="line"><strong>₹'+(cost(s)/100).toFixed(2)+' cr</strong><span>of '+(b.budget/100).toFixed(2)+' cr</span></div><progress value="'+cost(s)+'" max="'+b.budget+'"></progress>'
  const c=r.service
  $('services').innerHTML='<p>Connected households '+r.households+' / '+c.planned+' planned</p><p>Capacity in households · water '+c.water+' · sewer '+c.sewer+'</p><p>Shortfall against planned homes · water '+Math.max(0,c.planned-c.water)+' · sewer '+Math.max(0,c.planned-c.sewer)+'</p><p>Parks '+c.green+' ha · '+c.park+' households within 200 m</p><p>School within 350 m · '+c.school+' households</p><small>Simulation capacities. Straight-line access for road-connected homes and facilities.</small>'
@@ -92,6 +97,14 @@ function commit(p){
  if(error){note(error);$('hint').textContent=error;sound(120);return}
  undo.push(s);if(undo.length>80)undo.shift();redo=[];s=v;refresh();note(msg);$('hint').textContent=next();sound()
 }
+$('townHintBtn40').onclick=()=>{if(paused||reporting)return
+ if(recommendation.tool==='storm'||recommendation.tool==='submit'){$(recommendation.tool).click();return}
+ view.top=true;choose(recommendation.tool);view.guideCells=recommendation.plots;sync()
+ if(recommendation.plots.length){$('plotFrom40').value=address(recommendation.plots[0]);$('plotTo40').value=address(recommendation.plots.at(-1))}
+ note(recommendation.detail);canvas.scrollIntoView({block:'nearest'})
+}
+function parsePlot40(raw){let m=/^([A-P])(1[0-2]|[1-9])$/i.exec(raw.trim());return m?id(m[1].toUpperCase().charCodeAt(0)-65,+m[2]-1):null}
+$('plotForm40').onsubmit=e=>{e.preventDefault();if(paused||reporting)return;let a=parsePlot40($('plotFrom40').value),b=parsePlot40($('plotTo40').value||$('plotFrom40').value);if(a==null||b==null){note('Enter a valid plot address A1–P12.');return}if(view.tool==='pan'){note('Choose a planning tool before entering coordinates.');return}commit(footprint(a,b,view.tool));hover=b;status()}
 function move(e){let p=canvas.getBoundingClientRect();return [e.clientX-p.left,e.clientY-p.top]}
 canvas.onpointerdown=e=>{
  if(paused||reporting)return

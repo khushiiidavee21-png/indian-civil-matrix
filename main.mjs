@@ -1,4 +1,6 @@
 import {art,cover} from './art.mjs'
+import {fieldDraw} from './field40.mjs'
+import {hint,jointPoint,compareQuake,worksMetrics,gateAdvice} from './guide40.mjs'
 const fieldGuide={
  bridge:['A freight vehicle needs a reliable river crossing. You are responsible for completing the load path.',['Choose a member material. Tap or drag between two white joints.','Use Hint to locate a missing connection. Read the credits left.','Test the crossing. Blue = tension; orange = compression. Repair and retest if needed.']],
  quake:['A client needs a preliminary comparison of an original and strengthened frame.',['Choose columns, beams and strengthening within the game budget.','Run the same shaking on both frames.','Compare peak drift and base movement; revise the frame to meet the mission goal.']],
@@ -31,10 +33,13 @@ $('graphics').value=db.quality;$('graphics').onchange=e=>{db.quality=e.target.va
 function dialog(title,text,choices){modal.replaceChildren();let h=document.createElement('h2'),p=document.createElement('p'),r=document.createElement('div');h.textContent=title;p.textContent=text;r.className='row';modal.append(h,p,r)
  for(let [i,[label,fn]] of choices.entries()){let b=document.createElement('button');b.textContent=label;b.className=i?'':'primary';b.onclick=()=>{modal.close();fn?.()};r.append(b)}modal.showModal()}
 function progress(id){return Object.keys(db.best).filter(k=>k.startsWith(id+'-')).length}
-function home(){
+async function home(){
  let n=Object.keys(db.best).length
  app.innerHTML='<div class="intro head"><div><div class="eyebrow">Indian Civil Matrix / Field simulations</div><h1>ICM Simulation Studio</h1><p>Calculate. Design. Simulate. Build. · Created by Khushi Dave</p></div><div><h2>'+n+' / 100</h2><small>Challenges cleared</small></div></div><section class="cards">'+games.map(([id,name,d],i)=>'<article class="card"><canvas aria-label="'+name+' illustration"></canvas><div class="copy"><small>0'+(i+1)+' &nbsp; / &nbsp; '+progress(id)+' of 20 cleared</small><h2>'+name+'</h2><p>'+d+'</p><progress value="'+progress(id)+'" max="20"></progress><div class="row"><a class="btn primary" href="#'+id+'/'+(db.last[id]??1)+'">'+(db.last[id]!=null?'Continue':'Play')+'</a><a class="btn" href="#'+id+'">Levels</a></div></div></article>').join('')+'</section><div class="intro"><h2>Field honours</h2><div class="awards">'+games.map(([id],i)=>'<span class="badge '+(progress(id)>=5?'earned':'')+'">'+(progress(id)>=5?'★ ':'☆ ')+['Span specialist','Frame analyst','River keeper','Site lead','Town architect'][i]+' · '+Math.min(5,progress(id))+'/5</span>').join('')+'</div><p>Clear five challenges in a discipline to earn its badge. Scores and saves stay in this browser.</p></div>'
- app.querySelectorAll('canvas').forEach(cover)
+ const covers=[...app.querySelectorAll('canvas')]
+ const modules=await Promise.all(games.map(([id])=>import('./'+id+'.mjs')))
+ covers.forEach((cv,i)=>{if(!cv.isConnected)return;let id=games[i][0],m=modules[i],A=art(cv,'Medium'),state=m.init(1);if(id==='bridge')state.edges=m.template(state);if(id==='quake'){state.brace=1;state.wall=1}if(id==='works'){m.act(state,'accept');state.work=Math.round(state.size*.55)}if(fieldDraw[id])fieldDraw[id](A,state,0);else {A.rect(0,0,960,500,'#eff2ed');A.txt('Municipal planning · survey plan',30,42,26,'#243941');let r=m.audit(state);for(let j=0;j<192;j++){let x=35+m.X(j)*49,y=75+m.Y(j)*32,k=r.g[j],color=k==='river'?'#9fcbd2':m.road(k)?'#586b70':k==='village'?'#c6b497':k==='clinic'?'#a06d6d':'#d8e1ce';A.rect(x,y,47,30,color)}A.txt('River',667,472,16,'#225e73');A.txt('West gate → Clinic',35,472,19,'#562236')}})
+ if(!app.querySelector('.card:last-child .copy'))return
  app.querySelector('.card:last-child .copy').insertAdjacentHTML('beforeend','<div class="row" style="margin-top:10px"><a class="btn" href="cad-office.html">CAD Career</a><a class="btn" href="cad-office.html?free=1">Free CAD</a></div>')
 }
 async function route(){
@@ -50,11 +55,11 @@ async function route(){
  if(!Number.isInteger(l)||l<0||l>20){
  app.innerHTML='<div class="head"><h2>'+name+'</h2><div class="row"><a href="#">Studio</a><a class="btn primary" href="#'+id+'/0">Sandbox</a></div></div><p>All missions are open for practice. Clear each for a personal best.</p>'+tiers.map((t,i)=>'<h3 style="margin-top:22px">'+t+'</h3><div class="levels">'+Array.from({length:5},(_,j)=>{let a=i*5+j+1,k=id+'-'+a;return '<a class="btn" href="#'+id+'/'+a+'"><small>'+a+' · '+(db.best[k]?'★ '+db.best[k]:db.slots[k]?'Resume':'Play')+'</small><strong>'+g.goal(a)+'</strong></a>'}).join('')+'</div>').join('');if(g.guide?.length)app.querySelector('.head').insertAdjacentHTML('afterend','<details><summary>How to use</summary><ol>'+g.guide.map(t=>'<li>'+t+'</li>').join('')+'</ol></details>');if(id==='city')app.querySelector('.head').insertAdjacentHTML('afterend','<div class="row" style="margin-top:10px"><a class="btn" href="cad-office.html">CAD Career</a><a class="btn" href="cad-office.html?free=1">Free CAD</a></div>');return}
  if(id==='city'){location.replace('town.html?mission='+l);return}
- let s=db.slots[key]||g.init(l),history=[],paused=!!s.running,buffer=0,last=0,t=0,delay=0,ink,cursor=[480,250],down=null,tip=0
+ let s=db.slots[key]||g.init(l),history=[],paused=!!s.running,buffer=0,last=0,t=0,delay=0,ink,cursor=[480,250],down=null,tip=0,siteView=false
  db.last[id]=l
- app.innerHTML='<div class="head"><div><div class="row"><a href="#">Studio</a> / <a href="#'+id+'">Levels</a><small>'+(l?tiers[Math.floor((l-1)/5)]+' · '+l+'/20':'Sandbox')+'</small></div><h2>'+name+'</h2></div><div class="actions">'+['Guide','Undo','Pause','Restart','Reset','Full'].map(x=>button(x==='Guide'?'How to use':x,x)).join('')+'</div></div><div class="stage"><div><div class="visual"><canvas id="world" tabindex="0" aria-label="'+name+' play field"></canvas><div class="stats" id="stats"></div></div><div class="note" role="status" id="note"></div></div><div class="panel"><small>Mission</small><h3>'+g.goal(l)+'</h3><div id="coach"></div><div id="controls"></div><div id="finish"></div><details><summary>Controls & model</summary><p>'+g.info+'</p><p>Use Tab and Enter for controls. P pauses, Z undoes, R restarts. Arrow keys and Enter select map points.</p><a href="models.html#'+id+'" target="_blank">Read model notes ↗</a></details><small id="best"></small></div></div>'
+ app.innerHTML='<div class="head"><div><div class="row"><a href="#">Studio</a> / <a href="#'+id+'">Levels</a><small>'+(l?tiers[Math.floor((l-1)/5)]+' · '+l+'/20':'Sandbox')+'</small></div><h2>'+name+'</h2></div><div class="actions">'+['Guide','Undo','Pause','Restart','Reset','Full','View40'].map(x=>button(x==='Guide'?'How to use':x==='View40'?'Site view':x,x)).join('')+'</div></div><div class="stage"><div><div class="visual"><canvas id="world" tabindex="0" aria-label="'+name+' play field"></canvas><div class="stats" id="stats"></div></div><div class="note" role="status" id="note"></div></div><div class="panel"><small>Mission</small><h3>'+g.goal(l)+'</h3><div id="coach" hidden></div><div id="controls"></div><div id="join40"></div><div id="compare40"></div><div id="finish"></div><details><summary>Controls & model</summary><p>'+g.info+'</p><p>Use Tab and Enter for controls. P pauses, Z undoes, R restarts. Arrow keys and Enter select map points.</p><a href="models.html#'+id+'" target="_blank">Read model notes ↗</a></details><small id="best"></small></div></div>'
  const [context,steps]=fieldGuide[id]
- const mission=document.createElement('section');mission.className='field-mission39';mission.innerHTML='<div><strong>Your assignment</strong><p>'+context+'</p><b>'+g.goal(l)+'</b></div><details '+(l<=1?'open':'')+'><summary>How to play</summary><ol>'+steps.map(t=>'<li>'+t+'</li>').join('')+'</ol></details>';app.querySelector('.stage').before(mission)
+ const mission=document.createElement('section');mission.className='field-mission39';mission.innerHTML='<div><strong>Project brief</strong><p>'+context+'</p><b>'+g.goal(l)+'</b><details><summary>Full instructions</summary><ol>'+steps.map(t=>'<li>'+t+'</li>').join('')+'</ol></details></div><div class="guided40"><div class="phase40" id="phase40"></div><strong id="hintTitle40"></strong><p id="hintDetail40"></p><button id="hintAction40" class="hint40" hidden></button></div>';app.querySelector('.stage').before(mission)
  $('coach').setAttribute('role','status');
  const canvas=$('world')
  function persist(){db.slots[key]=s;save()}
@@ -62,27 +67,50 @@ async function route(){
  $('stats').innerHTML=g.stats(s).map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')
  $('note').textContent=paused?'Paused. Resume when ready.':s.msg||g.guide[0];$('note').className='note'+(s.end==='loss'?' fail':'')
  }
- let coaching=!s.end
- function coach(){for(let b of $('controls').querySelectorAll('.prompt'))b.classList.remove('prompt');
- let target
- if(coaching&&!s.end&&!paused){
- if(id==='bridge'){
-  const missing=g.template(s).find(([a,b])=>!s.edges.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a)));
-  target=s.failure?['repair','Repair the failed joint or member, then redesign and test.']:s.running?null:missing?['hint',s.hint?'Join the highlighted joints with an allowed member material.':'Missing member: joint '+(missing[0]+1)+' to '+(missing[1]+1)+'. Tap Hint to locate both ends.']:['test','All standard truss links are present. Test the crossing and check the critical member.'];
+ let coaching=!s.end,currentHint
+ function coach(){
+  for(let b of $('controls').querySelectorAll('.prompt'))b.classList.remove('prompt');
+  const h=hint(id,g,s);currentHint=h
+  if($('phase40').dataset.stage!==String(h.stage)){
+   $('phase40').dataset.stage=h.stage;
+   $('phase40').innerHTML=['Plan / design','Run / build','Review'].map((v,i)=>'<span class="'+(i+1<=h.stage?'active40':'')+'">'+(i+1)+' · '+v+'</span>').join('')
+  }
+  $('hintTitle40').textContent=paused?'Paused':h.title
+  $('hintDetail40').textContent=paused?'Select Resume to continue the saved simulation.':h.detail
+  let b=$('hintAction40');b.hidden=!h.action||paused||!!s.end||!coaching
+  const controls=[...$('controls').querySelectorAll('button,input,select')]
+  const target=controls.find(el=>el.dataset.a===h.action&&(h.value==null||el.tagName!=='BUTTON'||+el.dataset.v===h.value))
+  if(target&&!paused&&!s.end){target.classList.add('prompt');if(h.action==='resolve'||h.action==='buy')b.hidden=true}
+  b.textContent=h.action==='hint'?'Highlight missing member':h.action==='gate'?'Apply '+h.value+'% gate':h.action==='tool'?'Select material':h.action==='power'?'Switch turbine':h.action==='one'?'Advance 12 minutes':h.action==='run'?(id==='dam'&&s.running?'Hold clock':'Run the test'):h.action==='repair'?'Repair & redesign':h.action==='test'?'Test crossing':target?.textContent?.trim()||h.title
  }
- if(id==='quake')target=s.running?null:s.brace||s.wall||s.iso?['run','Run shaking and compare both roof traces. If drift is too high, change the frame and retest.']:['brace','Start by adding a bracing system to the proposed frame, then run shaking.']
- if(id==='dam')target=s.running?['run','Monitor level and discharge; Hold before adjusting if needed.']:s.k?['one','Review next inflow on the forecast; adjust the gate and advance 12 minutes.']:s.gate?['one','Advance 12 minutes and inspect the new water level.']:['change','Open the gates 5% to see planned discharge.',5]
- if(id==='works')target=s.done&&!s.accepted?['finish','Bank your score or accept another contract.']:!s.accepted?['accept','Accept the contract to receive the mobilisation advance.']:s.event!=null?['resolve','Read the event impact and choose a response.']:s.work===s.size?['deliver','Check quality and safety before delivery.']:!s.stock?['buy','Purchase materials; production cannot begin with empty stock.']:s.safe<80?['safety','Safety is below the handover target. Perform a briefing.']:s.q<80?['qa','Quality is below the handover target. Inspect work.']:['work','Work a shift. Monitor remaining stock, wages and deadline.']
-
- }
- $('coach').textContent=target?target[1]:''
- if(target)for(let b of $('controls').querySelectorAll('button'))if(b.dataset.a===target[0]&&(target[2]==null||+b.dataset.v===target[2]))b.classList.add('prompt')
+ $('hintAction40').onclick=()=>{if(currentHint?.action&&!paused&&!s.end)act(currentHint.action,currentHint.value??'')}
+ $('View40').onclick=()=>{siteView=!siteView;$('View40').textContent=siteView?'Engineering view':'Site view'}
+ function inputTools(){
+  const area=$('join40');area.replaceChildren()
+  if(id==='bridge'&&!s.running&&!s.end&&!s.failure&&!paused){
+   const d=document.createElement('details');d.open=true;d.innerHTML='<summary>Enter joint numbers</summary><p>Alternative to tapping the drawing. Select a material first.</p><div class="joint40"><label>From<select id="from40"></select></label><label>To<select id="to40"></select></label></div><button id="joinBtn40">Place / edit member</button>'
+   area.append(d)
+   for(let i=0;i<=s.n*2;i++)for(let k of ['from40','to40']){let op=document.createElement('option');op.value=i;op.textContent='J'+(i+1);$(k).append(op)}
+   if(s.hint){$('from40').value=s.hint[0];$('to40').value=s.hint[1]}else $('to40').value=Math.min(1,2*s.n)
+   $('joinBtn40').onclick=()=>{let a=Number($('from40').value),b=Number($('to40').value);act('point',[jointPoint(s,a),jointPoint(s,b)])}
+  }
+  if(id==='works'&&s.accepted&&!s.end){let m=worksMetrics(s),el=document.createElement('div');el.className='numbers40';el.textContent='Required '+m.required+' units/day · Current '+m.rate+' units/day · Crew '+m.crew+' · Plant '+m.plant;area.append(el)}
+  if(id==='dam'&&!s.end){let h=gateAdvice(s),el=document.createElement('div');el.className='numbers40';el.textContent='Next level '+h.projected.toFixed(2)+' m · Planned discharge '+h.release.toFixed(1)+' m³/s';area.append(el)}
+  const q=$('compare40');q.replaceChildren()
+  if(id==='quake'&&!s.running){
+   const b=document.createElement('button');b.textContent='Compare feasible upgrades';b.disabled=paused
+   b.onclick=()=>{let best=compareQuake(s);if(!best){dialog('No feasible alternative','No tested combination fits the current budget.',[['Close']]);return}
+    let a=best.config,title=best.pass?'One tested alternative meets the exercise limits':'Best tested alternative still needs revision',msg='Columns '+[350,450,550][a.col]+' mm; '+(a.beam?'deep':'light')+' beams; '+(a.mat?'steel':'RC')+' frame; '+['pads','raft','piles'][a.foundation]+'.\nShear wall '+(a.wall?'on':'off')+' · bracing '+(a.brace?'on':'off')+' · isolation '+(a.iso?'on':'off')+'.\nPredicted drift '+best.drift.toFixed(3)+'%, base travel '+best.base.toFixed(1)+' mm, cost '+best.cost+' credits. This is the educational simulation, not a code-verified design.'
+    dialog(title,msg,[['Return to edit']])}
+   q.append(b)
+  }
  }
  function render(){
  $('Pause').textContent=paused?'Resume':'Pause';$('Undo').disabled=!history.length||paused
  $('controls').innerHTML=g.controls(s);$('controls').querySelectorAll('button,input,select').forEach(b=>{if(paused||s.end)b.disabled=true})
- coach();$('finish').innerHTML=s.end?'<h3>'+(s.end==='win'?'Mission cleared · '+s.score:'Review the result')+'</h3><div class="tools">'+(s.end==='win'&&l&&l<20?'<a class="btn primary" href="#'+id+'/'+(l+1)+'">Next level</a>':'')+button('Try again','again')+'</div>':''
+ coach();inputTools();$('finish').innerHTML=s.end?'<h3>'+(s.end==='win'?'Mission cleared · '+s.score:'Review the result')+'</h3><div class="tools">'+(s.end==='win'&&l&&l<20?'<a class="btn primary" href="#'+id+'/'+(l+1)+'">Next level</a>':'')+button('Try again','again')+'</div>':''
  if($('again'))$('again').onclick=restart
+ if(id==='quake'&&s.end){let b=document.createElement('button');b.textContent='Revise same frame';b.onclick=()=>{history.push(structuredClone(s));s={...s,end:null,running:false,models:[],time:0,msg:'Revise the selected upgrades, then run shaking again.'};paused=false;buffer=0;render()};$('finish').append(b)}
  $('best').textContent=l?'Best score · '+(db.best[key]||'—'):'Practice · unranked'
  stats();persist()
  }
@@ -107,13 +135,13 @@ async function route(){
  function help(){dialog(name+' · '+(tip+1)+'/'+g.guide.length,g.guide[tip],[[tip===g.guide.length-1?'Play':'Next',()=>{if(++tip<g.guide.length)help()}],['Try it now']])}
  $('Guide').onclick=()=>{coaching=true;render();tip=0;help()}
  function at(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*960/r.width,(e.clientY-r.top)*500/r.height]}
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);cursor=down=at(e)}
+ canvas.onpointerdown=e=>{if(id!=='bridge')return;canvas.setPointerCapture(e.pointerId);cursor=down=at(e)}
  canvas.onpointermove=e=>{if(down)cursor=at(e)}
  canvas.onpointerup=e=>{if(down){cursor=at(e);act('point',[down,cursor]);down=null}}
  canvas.onpointercancel=()=>down=null
  window.onkeydown=e=>{if(modal.open||/SELECT|INPUT/.test(e.target.tagName))return
  let key={p:'Pause',z:'Undo',r:'Restart'}[e.key.toLowerCase()];if(key){$(key).click();return}
- if(e.target===canvas){if(e.key.startsWith('Arrow')){e.preventDefault();let i=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);cursor[i>>1]=Math.min(i<2?955:495,Math.max(5,cursor[i>>1]+(i%2?20:-20)))}
+ if(id==='bridge'&&e.target===canvas){if(e.key.startsWith('Arrow')){e.preventDefault();let i=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);cursor[i>>1]=Math.min(i<2?955:495,Math.max(5,cursor[i>>1]+(i%2?20:-20)))}
  if(e.key==='Enter')act('point',[cursor,cursor])}}
  document.onvisibilitychange=()=>{if(document.hidden){paused=!!s.running;render()}}
  flush=persist;window.onpagehide=persist
@@ -125,7 +153,7 @@ async function route(){
  if(!paused&&!modal.open){t+=dt;if(s.running){buffer+=dt;delay+=dt
  while(buffer>=g.step&&s.running){buffer-=g.step;g.tick(s);if(outcome())break;if(!s.running||s.failure&&s.age===0)render();else if(g.live){stats();coach()}}
  if(delay>.2){stats();delay=0;if(Math.floor(t*5)%5===0)persist()}}}
- g.draw(ink,s,t,down,cursor)
+ (siteView?g.draw:fieldDraw[id])(ink,s,t,down,cursor)
  if(document.activeElement===canvas&&canvas.matches(':focus-visible'))ink.dot(...cursor,6,'#fbb640')
  if(paused){ink.rect(0,0,960,500,'#183239a6');ink.txt('Paused',480,258,44,'white','center')}
  frame=requestAnimationFrame(loop)}

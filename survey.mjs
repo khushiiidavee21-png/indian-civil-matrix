@@ -38,6 +38,7 @@ export function survey(canvas){
  }
  function terrain(i){
  let x=X(i),y=Y(i),k=a.g[i],b=elevation(i)
+ if(view.top){let p=points[i],col=river(i)?'#b5d7de':k==='park'?'#baccac':view.layer==='survey'?'#e4e3d9':'#edf0e7';poly(p,col,'#bfc9bd',.7);return}
  let p=points[i],seed=rnd(i*3),grn=[[143,158,102],[164,165,109],[176,163,105],[130,150,96],[164,177,125],[193,177,126]][Math.floor(rnd(Math.floor(x/2)+Math.floor(y/2)*19)*6)]
  if(x<4&&y<5)grn=[89,122,85]
  let hue=river(i)?'#266c77':k==='park'?'#739d58':view.layer==='survey'?color([170,171,137],.83+(b-101)*.021):color(grn,.93+.12*seed)
@@ -58,6 +59,12 @@ export function survey(canvas){
  }
  function contents(i){
  let x=X(i),y=Y(i),k=a.g[i],z=elevation(i)
+ if(view.top&&!view.designs?.[i]&&!road(k)&&!river(i)&&k!=='land'&&view.layer!=='survey'){
+  let col={home:'#d8c2a4',village:'#ada493',clinic:'#a8666c',shop:'#ceb77b',park:'#b3c9a3',school:'#b6b0cc',water:'#96bdce',sewer:'#8fabaf'}[k]||'#c5c8c1'
+  poly(shape(x,y,.43,.43,z),col,'#62706b',.8)
+  if(scale>=17){let p=proj(x,y,z),text={home:'H',village:'V',clinic:'CL',shop:'M',park:'P',school:'SC',water:'W',sewer:'ST'}[k]||'';c.font='bold '+Math.min(12,scale*.38)+'px system-ui';c.fillStyle='#263e41';c.textAlign='center';c.fillText(text,p[0],p[1]+3);c.textAlign='left'}
+  return
+ }
  let project=view.designs?.[i]
  if(project&&!road(k)&&!['river','clinic','village'].includes(k)){
  poly(shape(x,y,.48,.48,z),'#d4cfa8','#9b4d36',1.5)
@@ -191,7 +198,7 @@ export function survey(canvas){
  for(let i=0;i<60;i++){
  let v=((i*.84+t*.27)%11.9)-.4,x=11.6+rnd(i*17)*.78
  line([proj(x,v,100),proj(x,v+.15,100)],'#bcf3e999',1.1)}
- if(view.layer==='rain'){
+ if(view.layer==='rain'&&!view.top){
  c.fillStyle='#16395529';c.fillRect(0,0,w,h)
  for(let j=0;j<(view.quality==='Low'?45:190);j++){
  let x=rnd(j)*w,y=(rnd(5*j)*h+t*390)%h
@@ -200,7 +207,7 @@ export function survey(canvas){
  let route=view.layer==='rain'?a.route:Array.from({length:11},(_,x)=>id(x,6))
  if(view.layer==='rain'&&!route.length)route=Array.from({length:7},(_,x)=>id(x,6))
  if(view.layer==='rain')line(route.map(center),a.route.length?'#e0ff8b':'#ff9057',3)
- for(let j=0;j<(view.layer==='rain'?1:3);j++){
+ for(let j=0;j<(view.top?0:view.layer==='rain'?1:3);j++){
  let k=(t*1.45+3*j)%(route.length+1.5);k=Math.min(k,route.length-1)
  let n=Math.max(0,Math.min(route.length-2,Math.floor(k))),u=route[n],v=route[n+1]
  if(v==null)continue
@@ -216,6 +223,7 @@ export function survey(canvas){
  if(w>490||view.layer==='rain'||view.tool==='drain'){
  mark(dip,w<500?'H7':'H7 · Low point',a.closed.includes(dip)?'#a0402b':'#15645e',w<500?0:11);mark(out,w<500?'M7':'M7 · Outlet','#20596d',-48)}
  }
+ for(let i of (view.guideCells||[]))if(points[i])poly(points[i],'#b58a492e','#843b50',2.5)
  for(let i of path)poly(points[i],'#fff5a875','#fffbd7',1.5)
  }
  return {update,pick,animate,center}

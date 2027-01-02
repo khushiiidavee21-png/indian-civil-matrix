@@ -1,7 +1,7 @@
 import {row,btn,select,round} from './ui.mjs'
 const types=['House','Road','Apartments','Bridge'],phases=['Earthwork','Construction','Finishing'],events=['Rain delay','Defective batch','Equipment fault','Safety inspection']
 const tier=l=>l?Math.floor((l-1)/5):3
-export const goal=l=>l?types[tier(l)]+' · '+(35+5*l)+' work units':'Open contracts'
+export const goal=l=>l?types[tier(l)]+' · '+(35+5*l+10*tier(l))+' work units':'Open contracts'
 export const guide=['Select a contract. An express bid pays extra for a shorter deadline. Accept to receive the mobilisation advance. Costs are in thousands of rupees.',
  'Purchase one material unit per work unit. Hire crews and upgrade the plant to raise daily output. Wages are charged on every workday. Watch the two project events.',
  'Use a safety briefing and quality inspection before risky work. Deliver on time with at least 80 quality, 80 safety and a profit. Reinvest on the next contract.']
@@ -20,7 +20,7 @@ export function act(s,a,v){
  if(a==='accept'){
  Object.assign(s,quote(s));s.begin=s.cash;s.day=s.work=0;s.accepted=true;s.q=s.safe=90;s.advance=Math.floor(s.price*.6);s.cash+=s.advance;record(s,'Advance received. Buy supplies and plan your workforce.');return}
  if(a==='next'){s.accepted=false;s.work=0;return}
- if(a==='finish'){s.score=500+s.cash+s.done*150;s.end='win';s.msg='Company value ₹'+s.cash+'k after '+s.done+' completed contracts.';return}
+ if(a==='finish'&&s.done&&!s.accepted){s.score=500+s.cash+s.done*150;s.end='win';s.msg='Company value ₹'+s.cash+'k after '+s.done+' completed contracts.';return}
  if(!s.accepted)return
  if(s.event!=null&&a!=='resolve')return
  let pay=(n)=>{if(s.cash<n){s.msg='Insufficient cash. Review your last purchase or undo.';return false}s.cash-=n;return true}
@@ -29,7 +29,7 @@ export function act(s,a,v){
  else {if(s.event===0)s.day++;if(s.event===1)s.q-=14;if(s.event===2)s.stock=Math.max(0,s.stock-6);if(s.event===3)s.safe-=14;record(s,'Event impact applied. Review resources.')}
  s.event=null
  }
- if(a==='buy'&&pay(+v*2))s.stock+=+v
+ if(a==='buy'&&Number.isSafeInteger(+v)&&+v>0&&pay(+v*2))s.stock+=+v
  if(a==='lab'&&pay(4))s.workers++
  if(a==='eng'&&pay(10))s.engineers++
  if(a==='plant'&&s.plant<Math.min(3,1+s.type+s.done)&&pay(42))s.plant++
@@ -47,6 +47,7 @@ export function act(s,a,v){
  }
  if(s.safe<60||s.q<60||s.day>s.days||s.day===s.days&&s.work<s.size){s.end='loss';s.msg=s.safe<60?'Site closed after unsafe working. Schedule briefings.':s.q<60?'Rejected workmanship. Hire supervision and inspect earlier.':'Deadline missed. Increase plant and crew output together.'}
  if(a==='deliver'){
+ if(s.work!==s.size){s.msg='Complete all work units before handover.';return}
  if(s.q<80||s.safe<80){s.msg='Inspection requires quality and safety of 80 each.';return}
  s.cash+=s.price-s.advance;s.done++;s.accepted=false
  if(s.cash<=s.begin){s.end='loss';s.msg='The contract lost money. Reduce idle wages and excess purchases.';return}
@@ -57,7 +58,7 @@ export function controls(s){
  let q=quote(s)
  return (s.done?row(btn('finish','Bank score','',true)):'')+select(s,'type','Contract',types.slice(s.l&&!s.done?s.type:0,s.l&&!s.done?s.type+1:Math.min(4,tier(s.l)+1+s.done))).replace(/<label>Contract.*?<\/label>/,x=>s.l&&!s.done?'<p>'+types[s.type]+'</p>':x)+select(s,'bid','Bid',['Standard','Express'])+'<p>'+q.size+' work units · ₹'+q.price+'k · '+q.days+' days</p>'+row(btn('accept','Accept contract','',true))}
  if(s.event!=null)return '<h3>'+events[s.event]+'</h3><p>Pay for mitigation or accept '+['a lost day','−14 quality','loss of six materials','−14 safety'][s.event]+'.</p>'+row(btn('resolve','Mitigate ₹16k',1),btn('resolve','Accept impact',0))
- return '<p>'+types[s.type]+' · '+s.work+' / '+s.size+' units · '+s.stock+' in stock</p>'+row(btn('buy','+10 stock ₹20k',10),btn('buy','+30 stock ₹60k',30))+
+ return '<p>'+types[s.type]+' · '+s.work+' / '+s.size+' units · '+s.stock+' in stock</p>'+row(btn('buy','+10 stock ₹20k',10),btn('buy','+30 stock ₹60k',30),s.size-s.work-s.stock>0&&s.size-s.work-s.stock<30?btn('buy','Buy remaining '+(s.size-s.work-s.stock)+' units',s.size-s.work-s.stock):'')+
  '<p>'+s.workers+' workers · '+s.engineers+' engineers · '+['Hand tools','Mixer','Excavator','Fleet'][s.plant]+'</p>'+row(btn('lab','Hire worker ₹4k'),btn('eng','Engineer ₹10k'),s.plant<Math.min(3,1+s.type+s.done)?btn('plant','Plant +1 ₹42k'):'')+
  row(btn('qa','Inspect ₹12k'),btn('safety','Safety ₹9k'))+
  (s.work===s.size?row(btn('deliver','Deliver project','',true)):row(btn('work','Work '+rate(s)+' units · ₹'+wages(s)+'k','',true)))+
