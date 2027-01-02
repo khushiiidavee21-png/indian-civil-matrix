@@ -46,9 +46,21 @@ RCC:['M30 6H88V75H30ZM38 14H80V67H38Z','M42 19h5v5h-5zM71 19h5v5h-5zM42 57h5v5h-
 'Prestressed Concrete':['M8 22h102v38H8Z','M8 31Q59 77 110 31M8 26Q59 72 110 26M3 20v21m112-21v21M13 60l-7 12h14zM105 60l-7 12h14z'],
 'Water Supply & Sanitation':['M26 10h66v27L61 48 26 37ZM53 47h12v26H53Z','M26 22h66M32 72h54M65 59h27V40M42 42v30m35-30v30']
 });
+Object.assign(sketches22,{
+RCC:['M13 70V21L59 7l45 14v49M13 21l46 14 45-14M13 45l46 14 45-14M13 70h91M59 35v35','M24 25v43M94 24v44M13 24l46 14 45-14M36 28v40M82 28v40M59 9v26M10 71h98'],
+Geotechnical:['M7 29H46V6h17v42l25 9v12H21V57l25-9V29M63 29h48','M7 35l6-6m5 6 6-6m5 6 6-6m35 6 6-6m5 6 6-6m5 6 6-6m5 6 6-6M22 57h65M27 63h3m10 0h3m10 0h3m10 0h3M11 75h97'],
+Transportation:['M17 52h84l11 16H6zM17 52l-11 16m95-16 11 16M29 52V23l6-5h8m46 34V23l-6-5h-8','M50 52l-3 16m20-16 3 16M59 54v4m0 4v4M4 71h110M5 75h108'],
+Environmental:['M11 34a48 20 0 1 1 96 0v19a48 20 0 0 1-96 0zM11 34a48 20 0 0 0 96 0M20 34a39 13 0 1 0 78 0','M59 34l43 0M59 30l39-1M59 34v-8M59 14v4M32 23v4M87 23v4M16 44v4m87-4v4'],
+Hydraulics:['M6 21h22l21 43h24L94 21h18M29 21l20 43h24l21-43','M35 36h53M41 42h40m-37 8h33m-30 7h24M5 17h25m58 0h25M27 11h67m-67-3v6m67-6v6'],
+Surveying:['M48 7h23l5 13v21H43V20zM51 12h17v9H51zM51 41h17v9H51zM59 50v24M54 50 29 75M64 50l25 25','M52 28a8 8 0 1 0 16 0 8 8 0 1 0-16 0M43 41h33M43 47h33M42 55h34M26 76h8m53 0h8']
+});
 const category22=Object.keys(sketches22),entries22=Object.entries(Tools22);
 $22('total23').textContent=entries22.length+' calculators · '+category22.length+' subjects';
-function art22(k){let i=category22.indexOf(k),[ink,fill]=inks22[i%4],[a,b]=sketches22[k];return `<svg class="art" aria-hidden="true" viewBox="0 0 118 82" stroke="${ink}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="40" r="37" stroke="none" fill="${fill}" opacity=".28"/><path d="${a}" fill="${fill}"/><path d="${b}" fill="none"/></svg>`}
+function art22(k){let [a,b]=sketches22[k];return `<svg class="art" aria-hidden="true" viewBox="0 0 118 82" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="${a}" fill="none"/><path d="${b}" fill="none"/></svg>`}
+const title41={RCC:'Reinforced Concrete',Geotechnical:'Geotechnical Engineering',Transportation:'Transportation Engineering',Environmental:'Environmental Engineering',Estimation:'Estimation & Costing',Steel:'Steel Design',Irrigation:'Irrigation Engineering',Construction:'Construction Management','Wind & earthquake':'Wind & Earthquake'};
+const subjectTitle41=k=>title41[k]||k;
+const order41=['RCC','Geotechnical','Transportation','Environmental','Hydraulics','Surveying','Structural Analysis','Engineering Mechanics','Strength of Materials','Concrete Technology','Foundation Engineering','Steel','Construction','Estimation','Wind & earthquake','Irrigation'];
+const sorted41=[...new Set([...order41.filter(k=>category22.includes(k)),...category22])];
 const fav22=new Set(read22('icm-stars',[]));let recent22=read22('icm-recent',[]),view22='subjects';
 function show22(key){$22('popup').close();$22('topic').value=key;$22('question').value=S22.samples[key]||Tools22[key].name;$22('analyze').click()}
 function switch22(v){view22=v;$22('filterTool').value='';draw22()}
@@ -56,25 +68,31 @@ function star22(key,b){const on=fav22.has(key);b.setAttribute('aria-pressed',on)
 function rememberTool(key){recent22=[key,...recent22.filter(k=>k!==key)].slice(0,12);store22('icm-recent',recent22);if(view22==='recent')draw22()}
 function draw22(){
  const grid=$22('catalogue'),route=$22('route'),q=$22('filterTool').value.toLowerCase().trim();grid.replaceChildren();route.replaceChildren();
- document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view22));
- if(view22==='subjects'&&!q){
- for(let [i,k] of category22.entries()){
- const b=document.createElement('button');b.className='tile';b.style.setProperty('--tint',inks22[i%4][2]);let count=entries22.filter(([,c])=>c.cat===k).length;
- b.innerHTML=art22(k)+`<strong>${k}</strong><small>${count} calculator${count===1?'':'s'}</small><i>${icon22('open')}</i>`;b.onclick=()=>{switch22(k);$22('directory').scrollIntoView()};grid.append(b)}
- let b=document.createElement('a');b.className='tile';b.href='rcc.html';b.style.setProperty('--tint','#f5ebe7');b.innerHTML=art22('Construction')+'<strong>RCC Design</strong><small>Beam & column checks</small><i>'+icon22('open')+'</i>';grid.append(b);return}
- if(category22.includes(view22)){let b=document.createElement('button');b.textContent='← Subjects';b.onclick=()=>switch22('subjects');route.append(b,view22)}
+ const inSubject=category22.includes(view22),browsing=view22==='subjects'&&!q;
+ grid.classList.toggle('subject-grid41',browsing);
+ $22('directoryTitle41').textContent=browsing?'Browse by Subject':inSubject?subjectTitle41(view22):view22==='fav'?'Favourites':view22==='recent'?'Recent calculators':'Search results';
+ $22('total23').textContent=browsing?entries22.length+' calculators · '+category22.length+' subjects':inSubject?entries22.filter(([,c])=>c.cat===view22).length+' calculators in this subject':'';
+ $22('filterTool').placeholder=inSubject?'Search this subject':'Search calculators';
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view22||(inSubject&&b.dataset.view==='subjects')));
+ if(browsing){
+ for(let k of sorted41){
+ const b=document.createElement('button');b.className='tile';let count=entries22.filter(([,c])=>c.cat===k).length;
+ b.dataset.subject=k;b.innerHTML=art22(k)+`<strong>${subjectTitle41(k)}</strong><small>${count} calculator${count===1?'':'s'}</small><i>${icon22('open')}</i>`;b.onclick=()=>{switch22(k);$22('directory').scrollIntoView({block:'start'})};grid.append(b)}
+ return}
+ let back=document.createElement('button');back.textContent='← All subjects';back.onclick=()=>switch22('subjects');route.append(back);
+ if(inSubject){
+ let label=document.createElement('span');label.textContent=subjectTitle41(view22);route.append(label);
+ if(view22==='RCC'){let link=document.createElement('a');link.className='related41';link.href='rcc.html';link.textContent='RCC beam & column design ↗';route.append(link)}
+ }
  let keys=view22==='recent'?recent22:entries22.map(([k])=>k);
- for(let k of keys){let c=Tools22[k];if(!c||view22==='fav'&&!fav22.has(k)||category22.includes(view22)&&view22!==c.cat)continue;
- if(q&&!([c.name,k,c.cat,...(c.terms||[]),S22.samples[k]||''].join(' ').toLowerCase().includes(q)))continue;
- let card=document.createElement('div'),b=document.createElement('button'),star=document.createElement('button');card.className='method';star.className='favorite';b.innerHTML='<small>'+c.cat+'</small><strong>'+c.name+'</strong>';b.onclick=()=>show22(k);star22(k,star);card.append(b,star);grid.append(card)}
- if(!grid.children.length)grid.innerHTML='<p class="empty">'+(view22==='fav'?'Star a calculator in All tools to keep it here.':view22==='recent'?'Your recent calculations will appear here on this device.':'No match. Try a shorter search.')+'</p>'
+ for(let k of keys){let c=Tools22[k];if(!c||view22==='fav'&&!fav22.has(k)||inSubject&&view22!==c.cat)continue;
+ if(q&&!([c.name,k,c.cat,subjectTitle41(c.cat),...(c.terms||[]),S22.samples[k]||''].join(' ').toLowerCase().includes(q)))continue;
+ let card=document.createElement('div'),b=document.createElement('button'),star=document.createElement('button');card.className='method';star.className='favorite';b.innerHTML='<small>'+subjectTitle41(c.cat)+'</small><strong>'+c.name+'</strong>';b.onclick=()=>show22(k);star22(k,star);card.append(b,star);grid.append(card)}
+ if(!grid.children.length)grid.innerHTML='<p class="empty">'+(view22==='fav'?'Star a calculator to keep it here.':view22==='recent'?'Your recent calculations will appear here on this device.':'No match. Try a shorter search.')+'</p>'
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switch22(b.dataset.view));
-$22('filterTool').oninput=()=>{view22=$22('filterTool').value?'all':'subjects';draw22()};
-$22('directory').previousElementSibling.setAttribute('aria-label','Calculation workspace');
-document.querySelector('[data-category]').onclick=()=>{switch22('Hydraulics');$22('directory').scrollIntoView()};
+$22('filterTool').oninput=()=>{if(!category22.includes(view22)&&!['fav','recent'].includes(view22))view22=$22('filterTool').value?'all':'subjects';draw22()};
 draw22();
-
 
 const unit22={Length:{mm:.001,cm:.01,m:1,km:1000,ft:.3048,in:.0254},Force:{N:1,kN:1000,MN:1e6},Pressure:{Pa:1,'N/m²':1,kPa:1000,'kN/m²':1000,MPa:1e6,'N/mm²':1e6},Area:{'mm²':1e-6,'cm²':1e-4,'m²':1,'ft²':.09290304,ha:10000},Volume:{'m³':1,L:.001,'ft³':.028316846592},Speed:{'km/h':1/3.6,'m/s':1},Flow:{'L/s':.001,'m³/s':1,'m³/day':1/86400},Mass:{g:.001,kg:1,t:1000},Moment:{'N·m':1,'kN·m':1000,'N·mm':.001},Load:{'kN/m':1000,'N/m':1,'N/mm':1000},Time:{s:1,min:60,h:3600,days:86400}};
 function units22(body){
